@@ -5,6 +5,9 @@ import type { FeedbackType, TaskStatus } from './task'
 export interface SelectionResult {
   task_id: string
   status: TaskStatus
+  /** 原始图片 ID——这是要提交给老师的选片结果，不得与裁剪候选 ID 混用 */
+  best_image_id: string | null
+  /** 系统内部最终选中的候选 ID（可能是裁剪图），仅用于内部追踪 */
   best_candidate_id: string | null
   /** 多模态模型生成的推荐理由；后端未返回时为 null，前端不得自行编造 */
   explanation: string | null
@@ -25,6 +28,7 @@ export interface HistoryItem {
   photo_count: number
   status: 'completed' | 'failed' | 'processing' | 'all_poor'
   cover_url?: string
+  best_image_id?: string | null
   best_candidate_id?: string
   feedback_type?: FeedbackType | null
 }

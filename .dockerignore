@@ -1,0 +1,17 @@
+.git
+.venv
+__pycache__
+**/__pycache__
+*.pyc
+*.log
+logs_torch_install.txt
+
+frontend/node_modules
+frontend/dist
+
+data/raw
+data/processed
+data/candidates
+storage
+experiments/results
+deployment/build

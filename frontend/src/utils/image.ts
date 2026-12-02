@@ -3,7 +3,8 @@
 export const ACCEPT_MIME = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
 export const ACCEPT_EXT = '.jpg,.jpeg,.png,.webp'
 export const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20MB
-export const MIN_PHOTOS = 2
+// testA 的 A03/A18 只有 1 张编号候选图，允许单张任务提交。
+export const MIN_PHOTOS = 1
 export const MAX_PHOTOS = 30
 
 export interface LocalPhoto {

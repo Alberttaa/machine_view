@@ -30,7 +30,7 @@ export default function AppHeader({ title }: Props) {
           </Tag>
         )}
 
-        <Tooltip title="算法服务状态（演示环境未连接）">
+        <Tooltip title={USE_MOCK ? '当前为本地演示数据，未连接算法服务' : '当前连接真实 FastAPI 算法服务'}>
           <span className="app-header-status">
             <Badge status={USE_MOCK ? 'default' : 'success'} />
             {USE_MOCK ? '离线演示' : '服务正常'}

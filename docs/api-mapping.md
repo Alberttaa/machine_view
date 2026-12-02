@@ -75,6 +75,7 @@
 {
   "task_id": "task_001",
   "status": "completed",
+  "best_image_id": "image_001",
   "best_candidate_id": "candidate_002",
   "explanation": "该照片与第二名评分接近（89.1），经偏好比较后确定为最优结果…",
   "explanation_points": ["综合评分 89.1，位列第一", "构图更集中…"],
@@ -96,13 +97,21 @@
 }
 ```
 
+字段说明：
+
+| 字段 | 含义 |
+|---|---|
+| `best_image_id` | **原始图片 ID，提交给老师的选片答案**，由 B 依据候选的 `source_image_id` 映射得出 |
+| `best_candidate_id` | 最终选中的候选 ID，可能是裁剪图，仅用于内部追踪；**不得当作选片答案** |
+
 前端约定：
 
+- 结果页醒目展示 `best_image_id`；`best_candidate_id` 只作候选编号展示，两者不可混用
 - `total_score` 与 `aesthetic_scores` 统一 **0–1**，页面按 0–100 展示（`formatScore`）
 - `aesthetic_scores` 的 **key 即维度名**，前端按后端返回的 key 动态渲染，不写死"构图/色彩/光影"
 - `quality_status = rejected` 的候选不进候选网格，折叠进「已筛除照片」，原因取 `quality_info.reason`
 - `explanation` 为 `null` 时，结果页显示"后端未返回推荐理由"，**前端不编造理由**
-- `best_candidate_id = null` 或 `status = all_poor` → 结果页走"未生成推荐"分支
+- `best_image_id = null` / `best_candidate_id = null` 或 `status = all_poor` → 结果页走"未生成推荐"分支
 
 ### 2.4 候选详情 `GET /api/tasks/{task_id}/candidates/{candidate_id}`
 
@@ -145,7 +154,8 @@
 - [ ] `POST /api/tasks` 返回的 `task_id` 与后续所有接口一致
 - [ ] 状态接口的 `progress` 为 0–100 整数，且单调不减
 - [ ] 完成时 `status=completed`，同时结果接口可访问
-- [ ] `all_poor` 与 `failed` 时 `best_candidate_id` 为 `null`，前端据此走异常分支
+- [ ] 结果接口返回 `best_image_id`（原始图片 ID），且与 `best_candidate_id`（候选 ID）分开；裁剪候选胜出时 `best_image_id` 仍指向原图
+- [ ] `all_poor` 与 `failed` 时 `best_image_id` 与 `best_candidate_id` 均为 `null`，前端据此走异常分支
 - [ ] 评分字段为 0–1 浮点；维度 key 使用中文名或后端自定义名，前端不做映射
 - [ ] 图片 `image_url` 可直接被 `<img>` 访问（或经静态服务代理）
 - [ ] `rejected` 候选带 `quality_info.reason`，用于展示筛除原因

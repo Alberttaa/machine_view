@@ -1,5 +1,5 @@
 import { ExperimentOutlined, RocketOutlined, ThunderboltOutlined } from '@ant-design/icons'
-import { Alert, App, Button, Card, Col, Divider, Radio, Row, Select, Space, Steps, Switch, Tag } from 'antd'
+import { Alert, App, Button, Card, Col, Divider, Radio, Row, Select, Space, Steps, Switch } from 'antd'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ImageUploader from '@/components/ImageUploader'
@@ -98,18 +98,16 @@ export default function Upload() {
         <Col xs={24} lg={15}>
           <Card
             title="图片上传"
-            extra={
-              USE_MOCK ? (
-                <Button
-                  size="small"
-                  icon={<ThunderboltOutlined />}
-                  loading={loadingSample}
-                  onClick={loadSamples}
-                >
-                  载入示例照片组
-                </Button>
-              ) : null
-            }
+          extra={
+            <Button
+              size="small"
+              icon={<ThunderboltOutlined />}
+              loading={loadingSample}
+              onClick={loadSamples}
+            >
+              载入示例照片组
+            </Button>
+          }
           >
             <ImageUploader
               photos={photos}
@@ -154,10 +152,7 @@ export default function Upload() {
 
             <div className="config-row">
               <div>
-                <div className="config-label">
-                  个性化偏好
-                  {!USE_MOCK && <Tag style={{ marginLeft: 6 }}>待接入</Tag>}
-                </div>
+                <div className="config-label">个性化偏好</div>
                 <div className="config-desc">在排序中参考历史偏好样本</div>
               </div>
               <Switch

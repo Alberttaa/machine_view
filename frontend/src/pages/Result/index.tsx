@@ -212,7 +212,27 @@ export default function Result() {
             <span className="best-tag">推荐 · 第 1 名</span>
           </div>
 
+          <Alert
+            style={{ marginTop: 12 }}
+            type="success"
+            showIcon
+            message={
+              <span>
+                原始图片选片 ID：
+                <b style={{ fontSize: 16, letterSpacing: 0.5, marginLeft: 4 }}>
+                  {result.best_image_id ?? '—'}
+                </b>
+                <span style={{ marginLeft: 10, fontSize: 12 }}>
+                  （这是要提交给老师的选片结果，对应原始输入图片）
+                </span>
+              </span>
+            }
+          />
+
           <Descriptions column={2} size="small" style={{ marginTop: 14 }} colon={false}>
+            <Descriptions.Item label="原始图片 ID（提交用）">
+              <b>{result.best_image_id ?? '—'}</b>
+            </Descriptions.Item>
             <Descriptions.Item label="候选编号">{best.candidate_id}</Descriptions.Item>
             <Descriptions.Item label="综合评分">
               <b>{formatScore(best.total_score)}</b>
@@ -235,7 +255,7 @@ export default function Result() {
         </Card>
 
         <Space direction="vertical" size={16} style={{ width: '100%' }}>
-          <Card title="推荐理由" extra={<Tag>多模态模型生成</Tag>}>
+          <Card title="推荐理由" extra={<Tag>来自后端算法</Tag>}>
             {result.explanation ? (
               <>
                 <div style={{ fontSize: 13.5, lineHeight: 1.9 }}>{result.explanation}</div>

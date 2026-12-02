@@ -17,6 +17,11 @@ export default defineConfig({
       '/api': {
         target: 'http://127.0.0.1:8000',
         changeOrigin: true
+      },
+      // 后端候选/原图通过 /static 提供，dev 时同样转发
+      '/static': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true
       }
     }
   },
