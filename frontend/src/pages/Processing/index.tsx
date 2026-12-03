@@ -1,4 +1,4 @@
-import { ArrowRightOutlined, ReloadOutlined } from '@ant-design/icons'
+import { ArrowRightOutlined, EyeOutlined, ReloadOutlined } from '@ant-design/icons'
 import { Alert, Button, Card, Col, Descriptions, Empty, Row, Space, Tag } from 'antd'
 import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -127,7 +127,16 @@ export default function Processing() {
               <div className="muted" style={{ fontSize: 12, marginBottom: 10 }}>
                 本组照片未产出可用结果，可更换照片重新选片。
               </div>
-              <Space>
+              <Space wrap>
+                <Button
+                  icon={<EyeOutlined />}
+                  onClick={async () => {
+                    await fetchResult()
+                    navigate(`/result/${taskId}`)
+                  }}
+                >
+                  查看筛除详情
+                </Button>
                 <Button type="primary" icon={<ReloadOutlined />} onClick={() => navigate('/')}>
                   重新上传照片
                 </Button>

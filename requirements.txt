@@ -1,0 +1,14 @@
+# C 负责维护，A/B 依赖在合并后按需补充
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+pydantic>=2.6
+Pillow>=10
+numpy>=1.26
+
+# B 的模型依赖：合并 A/B 分支后按 models/README.md 安装
+# CPU 版 PyTorch 需用官方源安装：
+#   pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3" "torchvision<1"
+# CLIP 需源码安装：
+#   pip install "setuptools>=77,<81" wheel ftfy regex tqdm
+#   pip install --no-build-isolation "clip @ https://codeload.github.com/openai/CLIP/zip/a1d071733d7111c9c014f024669f959182114e33"

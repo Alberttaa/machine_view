@@ -55,3 +55,21 @@
 2. 刷新页面后 Mock 任务丢失，处理页会直接恢复为完成态（真实后端不会）。
 3. 偏好统计、历史删除、任务重跑、系统设置保存均需后端接口，当前为只读或禁用状态。
 4. 模型评估页无实测数据，仅展示指标定义与图表组件示例。
+
+## 五、真实后端接入后的补充验证（2026-12-02）
+
+> 以下为 C 分支接入真实后端后的验证，不替代上面的 Mock 界面测试记录。
+
+| 项目 | 验证方式 | 结果 |
+|---|---|---|
+| Mock 开关 | `frontend/src/services/request.ts` 默认 `VITE_USE_MOCK=false` | 通过 |
+| API 注册 | FastAPI OpenAPI 列出 9 个 `/api/*` 接口 | 通过 |
+| 前端构建 | `npm run type-check && npm run build` | 通过 |
+| 同源部署 | `GET /` 返回前端 `index.html`，`/assets/*` 可访问 | 通过 |
+| A→B 链路非写死 | 注入确定性评分函数，输入 bright/dark 两张图，输出 `best_image_id=bright` 且高分图排第一 | 通过 |
+| 真实模型端到端 | 下载完整 CLIP `ViT-B-32.pt`（353976522 B，SHA256 `40d36571…950af`）后，用真实 LAION 评分跑通 | 通过 |
+| 真实 HTTP 上传 | `POST /api/tasks` 上传 A02 的 4 张 PNG → 轮询状态 → `GET /results` 得到 `best_image_id=08` | 通过 |
+| 输出非写死 | 同一接口分别上传 A05 / A10 / A15，得到不同 `best_image_id`（01 / 03 / 06）与不同分数序列 | 通过 |
+| testA 批量真跑 | 18 组（≥2 张候选）全部 `completed`，结果见 `experiments/testA_real_run.csv` | 通过 |
+
+testA 数据已解压到 `data/raw/testA/`（20 组、99 张编号 PNG）。其中 A03/A18 各只有 1 张编号候选（GT.jpg 是评估真值，不作为候选上传），上传下限已调整为 1；这两组若按「≥2 张候选」口径统计会被跳过，需要单张直选时可直接上传该组唯一 PNG。

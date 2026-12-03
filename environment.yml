@@ -1,0 +1,16 @@
+name: smart_photo_selection
+channels:
+  - defaults
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - fastapi>=0.110
+      - uvicorn[standard]>=0.27
+      - python-multipart>=0.0.9
+      - pydantic>=2.6
+      - pillow>=10
+      - numpy>=1.26
+# 模型依赖（torch / clip）合并 A/B 分支后按 models/README.md 单独安装，
+# 权重不提交 Git，运行时放到 models/checkpoints/。

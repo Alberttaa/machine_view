@@ -19,7 +19,7 @@ export interface CandidateInfo {
   source_image_id: string
   image_url: string
   candidate_type: CandidateType
-  /** [x, y, w, h]，仅裁剪候选返回 */
+  /** 归一化 [x1, y1, x2, y2]，仅裁剪候选返回；与 A 的输出格式一致 */
   crop_box?: [number, number, number, number]
   quality_status: QualityStatus
   /** 质量检测原始结果，例如 { blur_score: 0.12 } */

@@ -1,0 +1,16 @@
+services:
+  smart-photo-selector:
+    build:
+      context: ..
+      dockerfile: deployment/Dockerfile
+    image: smart-photo-selector:latest
+    container_name: smart-photo-selector
+    ports:
+      - "8000:8000"
+    environment:
+      SPS_FRONTEND_DIST: /app/frontend/dist
+      SPS_CHECKPOINT_DIR: /app/models/checkpoints
+    volumes:
+      # 运行产物留在宿主机，便于查看反馈与候选图；删除该卷镜像仍可运行。
+      - ../storage:/app/storage
+    restart: unless-stopped

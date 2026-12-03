@@ -1,20 +1,46 @@
 # 智能选片系统
 
-机器视觉课程项目「智能选片系统（Smart Photo Selector）」的前端实现，按《智能选片系统前端设计文档 V1.0》落地。
+机器视觉课程项目「智能选片系统（Smart Photo Selector）」的完整实现（React 前端 + FastAPI 后端 + A/B 算法模块）。
 
-**核心链路**：上传同场景多张照片 → 配置任务参数 → 后端异步处理（候选生成 / 预处理 / 质量筛查 / 美学评分 / 置信度评估 / 条件偏好比较 / 结果解释）→ 展示最佳照片与推荐理由 → 用户反馈（接受 / 更换 / 手动指定）。
+**核心链路**：上传同场景多张照片 → 配置任务参数 → 后端异步处理（调用 A：候选生成 / 预处理 / 质量筛查 → 调用 B：美学评分 / 置信度评估 / 条件偏好比较）→ 展示最佳照片与**原始图片选片 ID** → 用户反馈（接受 / 更换 / 手动指定）。
 
-> 当前默认使用 **Mock 数据**（`VITE_USE_MOCK=true`），无需后端即可完整演示全流程；页面右上角始终显示「演示数据」标识，避免把模拟数据当成算法结果。
+> **选片结果以 `best_image_id`（原始图片 ID）为准**，这是提交给老师的答案；`best_candidate_id` 只是内部追踪用的候选 ID（可能是裁剪图）。结果页对此有醒目展示。
 
 完整目录和 A、B、C 分工见 [仓库目录与责任分工](docs/team_division.md)。
 
-## 快速开始
+## 快速开始（真实后端）
+
+### 1. 安装 Python 依赖
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows；Linux/macOS 用 source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+B 的美学模型还需安装 CLIP 并下载权重，详见 [models/README.md](models/README.md)。**权重文件不进 Git**，需自行下载到 `models/checkpoints/`。CLIP ViT-B-32 官方直链（约 338 MB，文件名里的哈希就是校验值）：
+
+```bash
+curl -L -o models/checkpoints/ViT-B-32.pt \
+  "https://openaipublic.azureedge.net/clip/models/40d365715913c9da98579312b702a82c18be219cc2a73407c4526f58eba950af/ViT-B-32.pt"
+```
+
+### 2. 启动后端（仓库根目录执行）
+
+```bash
+python -m uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+# 健康检查：http://127.0.0.1:8000/api/health
+```
+
+### 3. 启动前端（另开一个终端）
 
 ```bash
 cd frontend
 npm ci
-npm run dev      # http://localhost:5174
+npm run dev      # http://localhost:5174，/api 已代理到 127.0.0.1:8000
 ```
+
+`frontend/.env` 中 `VITE_USE_MOCK=false` 时前端走真实后端（默认即如此）；想无后端演示可设 `VITE_USE_MOCK=true`，页面右上角会显示「演示数据」标识。
 
 ```bash
 npm run build        # 类型检查 + 生产构建，产物在 dist/
@@ -79,10 +105,43 @@ frontend/
 
 ## 接入真实后端
 
-1. 后端按 `docs/api-mapping.md` 实现 `/api/tasks` 等 8 个接口
-2. 将仓库根目录的 `.env.example` 复制为 `frontend/.env`，设置 `VITE_USE_MOCK=false`，必要时改 `VITE_API_BASE`
-3. 本地开发时 `vite.config.ts` 已把 `/api` 代理到 `http://127.0.0.1:8000`
+1. 后端已按 `docs/api-mapping.md` 实现 `/api/tasks` 等接口（`backend/app/api/`）
+2. `frontend/.env` 设 `VITE_USE_MOCK=false`（默认），`VITE_API_BASE` 默认 `/api`；本地开发由 `vite.config.ts` 代理 `/api` 与 `/static` 到 `http://127.0.0.1:8000`
+3. 后端 `services/selection_service.py` 是**唯一调用 A/B 算法的地方**：`prepare_candidates()` → `run_selection()`；运行前需先把队友分支的 `algorithms/` 实现合入当前分支
 4. 若后端字段不同，**只改 `src/services/*` 与 `src/types/*`**，页面无需改动
+
+## 端到端真跑通（老师给的 testA）
+
+1. 把 `testA.zip` 解压到 `data/raw/testA/`，目录形如 `A01/01.png … A01/GT.jpg`。
+2. 前端 `VITE_USE_MOCK=false`（默认），点「载入示例照片组」可走真实后端；要跑老师数据，手动上传同一组里的 2–10 张**数字编号 PNG**。
+3. 结果页「原始图片选片 ID」就是 B 返回的 `best_image_id`，来自文件名 stem（例如 `05`），这是后端算法输出，不是前端写死。上传下限已改为 1 张，以兼容 testA 的 A03/A18。
+4. 跑完整 20 组时：遍历 `data/raw/testA/A*/`，每组只把数字编号 PNG 传给 `POST /api/tasks`，保存 `group_id, selected_image_id` 为 `test_B_results.csv` 的同格式结果。
+5. **GT 说明**：老师说明中 `GT.jpg` 是最终参考图，数字 PNG 是同场景其他候选；本地检查发现 GT 与任一编号图并非像素相同。因此「严格 ID 一致率」需要先和组长/老师确认 GT 到编号 ID 的映射规则（例如取与 GT 语义最相近的编号图）。不要把 `GT.jpg` 喂给算法，否则等于泄露答案。
+
+## 测试与部署交付
+
+```bash
+# C 侧测试（A/B 源码已就位即可跑）
+pip install -r requirements-dev.txt
+pytest tests/test_api.py tests/test_integration.py -q
+
+# Docker 单容器：前端 dist + 后端 + A/B + 权重打进一个镜像
+docker compose -f deployment/docker-compose.yml up --build
+# 浏览器打开 http://127.0.0.1:8000
+
+# 导出给老师的 tar.gz
+bash deployment/build_image.sh
+# 产物：deployment/build/smart-photo-selector.tar.gz
+# 对方导入：docker load -i smart-photo-selector.tar.gz && docker run --rm -p 8000:8000 smart-photo-selector:latest
+```
+
+> 若选「可执行文件」路线，可用 PyInstaller 打包 `backend.app.main` 加前端 dist，但模型权重仍需随包分发；Docker 路线对依赖（torch/CLIP）更稳，优先选 Docker。
+
+## 算法模块来源（A / B）
+
+- A（图像处理）：`algorithms/image_pipeline.py`、`preprocessing/`、`cropping/`、`quality/`
+- B（选片决策）：`algorithms/selection.py`、`aesthetics/`、`confidence/`、`preference/`
+- C（本分支负责调用）：`backend/app/services/selection_service.py`，只调用上述两个顶层函数，不修改算法内部实现
 
 ## 设计约定（与设计文档保持一致）
 

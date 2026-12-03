@@ -174,6 +174,7 @@ export function buildResult(
     return {
       task_id: taskId,
       status: 'all_poor',
+      best_image_id: null,
       best_candidate_id: null,
       explanation: null,
       candidates: withRank(ALL_POOR_SEEDS),
@@ -192,6 +193,7 @@ export function buildResult(
   return {
     task_id: taskId,
     status: 'completed',
+    best_image_id: best?.source_image_id ?? null,
     best_candidate_id: best?.candidate_id ?? null,
     explanation,
     explanation_points:

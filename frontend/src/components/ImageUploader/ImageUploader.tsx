@@ -1,7 +1,7 @@
 import { DeleteOutlined, InboxOutlined } from '@ant-design/icons'
 import { App, Button, Empty, Popconfirm, Tag, Upload } from 'antd'
 import type { UploadProps } from 'antd'
-import { ACCEPT_EXT, MAX_PHOTOS, validateFiles, type LocalPhoto } from '@/utils/image'
+import { ACCEPT_EXT, MAX_PHOTOS, MIN_PHOTOS, validateFiles, type LocalPhoto } from '@/utils/image'
 import { formatFileSize } from '@/utils/format'
 
 interface Props {
@@ -60,7 +60,7 @@ export default function ImageUploader({ photos, onAdd, onRemove, onClear }: Prop
           已选照片 <b>{photos.length}</b> 张
           {photos.length > 0 && (
             <span className="muted" style={{ marginLeft: 8 }}>
-              建议至少 2 张、最多 {MAX_PHOTOS} 张
+              至少 {MIN_PHOTOS} 张、最多 {MAX_PHOTOS} 张
             </span>
           )}
         </div>

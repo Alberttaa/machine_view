@@ -8,7 +8,8 @@ import { mockDispatch } from './mock'
  * 业务代码只调用 services 里的方法，不直接使用 axios。
  */
 
-export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'true') !== 'false'
+// 默认走真实后端（VITE_USE_MOCK 未显式设为 true 时）；无后端演示才设 true
+export const USE_MOCK = (import.meta.env.VITE_USE_MOCK ?? 'false') === 'true'
 
 const instance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE || '/api',
