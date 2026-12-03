@@ -49,6 +49,34 @@ export default function Result() {
   const [showAll, setShowAll] = useState(params.display_mode === 'full')
   const [sourcePreview, setSourcePreview] = useState<string | null>(null)
 
+  /** 预处理跳过的图片（重复图/损坏图），正常结果与无推荐结果都展示。 */
+  const renderSkipped = () =>
+    (result?.skipped_images?.length ?? 0) > 0 ? (
+      <Collapse
+        className="section-gap"
+        items={[
+          {
+            key: 'skipped',
+            label: `预处理跳过（${result?.skipped_images?.length}）· 重复图或损坏图，未生成候选`,
+            children: (
+              <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                {result?.skipped_images?.map((item, idx) => (
+                  <div key={`${item.image_id ?? 'skip'}-${idx}`}>
+                    <span style={{ fontSize: 13 }}>
+                      {item.source_filename || item.image_id || '未命名图片'}
+                    </span>
+                    {(item.reason ?? []).map((r) => (
+                      <Tag key={r} style={{ marginLeft: 6 }}>{r}</Tag>
+                    ))}
+                  </div>
+                ))}
+              </Space>
+            )
+          }
+        ]}
+      />
+    ) : null
+
   useEffect(() => {
     if (!taskId) return
     if (taskIdInStore !== taskId) setTaskId(taskId)
@@ -155,6 +183,7 @@ export default function Result() {
               </Col>
             ))}
           </Row>
+          {renderSkipped()}
           <Divider />
           <Space>
             <Button type="primary" icon={<ReloadOutlined />} onClick={() => navigate('/')}>
@@ -360,31 +389,7 @@ export default function Result() {
         />
       )}
 
-      {(result.skipped_images?.length ?? 0) > 0 && (
-        <Collapse
-          className="section-gap"
-          items={[
-            {
-              key: 'skipped',
-              label: `预处理跳过（${result.skipped_images?.length}）· 重复图或损坏图，未生成候选`,
-              children: (
-                <Space direction="vertical" size={8} style={{ width: '100%' }}>
-                  {result.skipped_images?.map((item, idx) => (
-                    <div key={`${item.image_id ?? 'skip'}-${idx}`}>
-                      <span style={{ fontSize: 13 }}>
-                        {item.source_filename || item.image_id || '未命名图片'}
-                      </span>
-                      {(item.reason ?? []).map((r) => (
-                        <Tag key={r} style={{ marginLeft: 6 }}>{r}</Tag>
-                      ))}
-                    </div>
-                  ))}
-                </Space>
-              )
-            }
-          ]}
-        />
-      )}
+      {renderSkipped()}
 
       <Card className="section-gap" title="你的选择">
         <Row gutter={20}>

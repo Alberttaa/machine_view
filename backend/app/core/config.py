@@ -14,6 +14,13 @@ CANDIDATE_DIR = STORAGE_DIR / "candidates"
 OUTPUT_DIR = STORAGE_DIR / "outputs"
 THUMBNAIL_DIR = STORAGE_DIR / "thumbnails"
 CHECKPOINT_DIR = Path(os.getenv("SPS_CHECKPOINT_DIR", ROOT_DIR / "models" / "checkpoints"))
+# B 训练好的偏好模型配置（可选）：权重到位后自动启用，缺失时回退到规则基线。
+# 设为 "0" 可强制关闭，设为 "1" 且权重缺失时会让任务失败（用于验收部署完整性）。
+LEARNED_PREFERENCE = os.getenv("SPS_LEARNED_PREFERENCE", "auto").lower() in ("1", "true", "auto")
+LEARNED_PREFERENCE_REQUIRED = os.getenv("SPS_LEARNED_PREFERENCE", "auto").lower() in ("1", "true")
+PAIRWISE_CHECKPOINT = Path(
+    os.getenv("SPS_PAIRWISE_CHECKPOINT", CHECKPOINT_DIR / "phototriage_pairwise.json")
+)
 # Docker 单容器部署时，前端 npm run build 的产物放在这里，由 FastAPI 同源托管。
 FRONTEND_DIST_DIR = Path(os.getenv("SPS_FRONTEND_DIST", ROOT_DIR / "frontend" / "dist"))
 

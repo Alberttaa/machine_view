@@ -49,6 +49,8 @@ def save_uploads(files: list[UploadFile], task_id: str) -> list[Path]:
     task_dir.mkdir(parents=True, exist_ok=True)
 
     saved: list[Path] = []
+    # 用 casefold 后的完整文件名判重：Windows/macOS 文件系统大小写不敏感，
+    # 仅比较原始字符串会让 Photo.jpg 与 photo.jpg 写到同一路径造成覆盖。
     used: set[str] = set()
     for upload in files:
         original = upload.filename or "image.jpg"
@@ -65,14 +67,15 @@ def save_uploads(files: list[UploadFile], task_id: str) -> list[Path]:
         # 完全同名时放进 dup_N 子目录避免覆盖，同时保持 stem 不变。
         stem = _safe_name(Path(original).stem)
         filename = f"{stem}{ext}"
+        name_key = filename.casefold()
         dest_dir = task_dir
-        if filename in used:
+        if name_key in used:
             idx = 2
             while (task_dir / f"dup_{idx}" / filename).exists():
                 idx += 1
             dest_dir = task_dir / f"dup_{idx}"
             dest_dir.mkdir(parents=True, exist_ok=True)
-        used.add(filename)
+        used.add(name_key)
 
         dest = dest_dir / filename
         dest.write_bytes(content)

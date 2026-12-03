@@ -9,7 +9,13 @@ import uuid
 from datetime import datetime
 from typing import Any, Optional
 
-from ..core.config import STAGE_TEXTS
+from ..core.config import (
+    LEARNED_PREFERENCE,
+    LEARNED_PREFERENCE_REQUIRED,
+    PAIRWISE_CHECKPOINT,
+    STAGE_TEXTS,
+)
+from ..core.exceptions import ApiError
 from . import feedback_service
 from .selection_service import run_pipeline
 
@@ -132,6 +138,19 @@ def start_task(task_id: str, image_paths: list[str]) -> None:
                 "enable_preference": params.get("enable_preference", True),
                 "user_preferences": preferences,
             }
+
+            # 训练好的偏好模型（B 提供）：权重存在时自动启用，返回 pairwise_predict
+            # 与权重自带的 confidence_threshold；缺失时按配置回退规则基线或明确失败。
+            if settings["enable_preference"] and LEARNED_PREFERENCE:
+                try:
+                    from algorithms.preference.pairwise_model import load_pairwise_config
+
+                    settings.update(load_pairwise_config(str(PAIRWISE_CHECKPOINT)))
+                except (FileNotFoundError, ValueError) as error:
+                    if LEARNED_PREFERENCE_REQUIRED:
+                        raise ApiError(500, f"偏好模型权重不可用：{error}") from error
+                    print(f"[warn] 偏好模型权重不可用，回退规则基线：{error}")
+
             raw = run_pipeline(image_paths, settings, progress=lambda stage: _set_stage(task_id, stage))
 
             # result_service 负责把 A/B 的原始结果转成前端结构

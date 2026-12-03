@@ -9,8 +9,10 @@
 输入：data/raw/testB/ 下的每个子文件夹为一组，含若干 *.png 候选图
       （若老师给的是 zip，先解压到该目录；GT 文件不参与选片）
 输出：experiments/test_B_results.csv
-      列：group_id, selected_image_id
+      列：group_id, selected_image_id, status
       其中 selected_image_id 是原始图片编号（best_image_id），不是裁剪候选 ID。
+      status 为 NEEDS_REVIEW 表示无有效 ID，交付前必须人工确认，不得直接提交。
+      校验：老师要求 20 组；组数不足或无有效 ID 时脚本以非零状态退出。
 
 固定配置：关裁剪、关个性化偏好（selection_mode=aesthetic_only），保证可复现。
 注意：若某组全部质量不合格（all_poor），selected_image_id 为空并在控制台警告，
@@ -32,6 +34,7 @@ FIXED_CONFIG = {
     "enable_crop": False,
     "enable_preference": False,
 }
+EXPECTED_GROUPS = 20  # 老师明确：测试集 B 共 20 组
 
 
 def main() -> None:
@@ -48,28 +51,39 @@ def main() -> None:
     warnings = []
     started = time.time()
     groups = sorted(p for p in base.iterdir() if p.is_dir())
+    if len(groups) != EXPECTED_GROUPS:
+        warnings.append(
+            f"组数不符：期望 {EXPECTED_GROUPS} 组，实际 {len(groups)} 组。请核对测试数据。"
+        )
     for group in groups:
         paths = [str(p) for p in sorted(group.glob("*.png"))]
         if not paths:
-            warnings.append(f"{group.name}: 无 PNG 候选，未产出结果")
-            print(warnings[-1])
+            warnings.append(f"{group.name}: 无 PNG 候选")
+            rows.append((group.name, "", "NEEDS_REVIEW"))
+            print(f"{group.name}: 无 PNG 候选，标记 NEEDS_REVIEW")
             continue
         raw = run_pipeline(paths, FIXED_CONFIG)
         selection = raw["selection"]
+        status = selection.get("status")
         best = selection.get("best_image_id")
-        if selection.get("status") != "completed" or not best:
-            warnings.append(f"{group.name}: status={selection.get('status')}，无有效选片 ID")
-        rows.append((group.name, best or ""))
-        print(f"{group.name}: best={best} status={selection.get('status')}")
+        if status != "completed" or not best:
+            warnings.append(f"{group.name}: status={status}，无有效选片 ID")
+        rows.append((group.name, best or "", "completed" if best else "NEEDS_REVIEW"))
+        print(f"{group.name}: best={best} status={status}")
 
     with out.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)
-        writer.writerow(["group_id", "selected_image_id"])
+        writer.writerow(["group_id", "selected_image_id", "status"])
         writer.writerows(rows)
 
     print(f"DONE {len(rows)}/{len(groups)} groups in {time.time() - started:.1f}s -> {out}")
     for warning in warnings:
         print("WARN:", warning)
+    if warnings:
+        raise SystemExit(
+            f"存在 {len(warnings)} 项待人工确认，CSV 不可直接提交。"
+            "请处理后再运行；status=NEEDS_REVIEW 的组必须给出有效 ID。"
+        )
 
 
 if __name__ == "__main__":
