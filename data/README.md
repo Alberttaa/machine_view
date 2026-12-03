@@ -50,4 +50,14 @@ A 管理 `raw/`、`processed/`、`candidates/`，B 管理 `annotations/`。大�
 
 默认按固定种子从官方训练集抽取 300 组训练、60 组选择置信度阈值，并在完整官方验证集上评估。可以用 `--train-groups` 和 `--development-groups` 调整数量。Photo Triage 的人工偏好比例作为训练目标，组内第 1 名作为 Top-1 评估真值。该实验使用原始候选，全部进入评分，耗时统计基于已提取的特征。
 
-权重写入 `models/checkpoints/phototriage_pairwise.json`，报告写入 `experiments/results/phototriage_pairwise.json`。应用侧可用 `load_pairwise_predictor(checkpoint)` 为单次任务创建比较函数，作为 `run_selection()` 的 `config["pairwise_predict"]`，并将所选阈值传给 `config["confidence_threshold"]`。
+权重写入 `models/checkpoints/phototriage_pairwise.json`，报告写入 `experiments/results/phototriage_pairwise.json`。C 侧可在启用学习型偏好比较的任务中调用以下接口，将返回值合入传给 `run_pipeline()` 的 `settings`。
+
+```python
+from algorithms.preference.pairwise_model import load_pairwise_config
+
+settings.update(load_pairwise_config())
+```
+
+`load_pairwise_config(checkpoint=DEFAULT_PAIRWISE_CHECKPOINT)` 返回 `pairwise_predict` 和权重中记录的 `confidence_threshold`。默认路径相对于项目根目录解析，也可显式传入部署的权重路径。比较函数含本任务的图片缓存，按任务创建。`load_pairwise_predictor(checkpoint=DEFAULT_PAIRWISE_CHECKPOINT)` 可单独取得比较函数。
+
+权重缺失时抛出 `FileNotFoundError`。JSON、编码器标识、向量或阈值无效时抛出 `ValueError`，错误包含权重路径。启用学习型模型后，C 可沿用任务异常处理，将这类问题标记为 `failed`。规则基线仍可通过省略这两个设置显式使用。
