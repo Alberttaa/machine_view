@@ -31,3 +31,11 @@ def prepare_candidates(image_paths, output_dir, config=None):
         "skipped_images": skipped_images,
     }
 
+
+def group_by_source(candidates):
+    """按 source_image_id 分组，供 B 计算「按不同原图」的分差。"""
+    groups = {}
+    for c in candidates:
+        key = c["source_image_id"]
+        groups.setdefault(key, []).append(c)
+    return groups
