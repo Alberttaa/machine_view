@@ -9,7 +9,12 @@ from time import perf_counter
 
 from algorithms.aesthetics.model_loader import load_aesthetic_model
 from algorithms.confidence.evaluator import DEFAULT_CONFIDENCE_THRESHOLD
-from algorithms.preference.pairwise_model import fit_pairwise_head, signed_margin
+from algorithms.preference.pairwise_model import (
+    DEFAULT_PAIRWISE_CHECKPOINT,
+    PAIRWISE_ENCODER,
+    fit_pairwise_head,
+    signed_margin,
+)
 from experiments.evaluation.selection import evaluate_groups
 
 
@@ -96,7 +101,7 @@ def main():
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--threads", type=int, default=4)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--checkpoint", type=Path, default=Path("models/checkpoints/phototriage_pairwise.json"))
+    parser.add_argument("--checkpoint", type=Path, default=DEFAULT_PAIRWISE_CHECKPOINT)
     parser.add_argument("--report", type=Path, default=Path("experiments/results/phototriage_pairwise.json"))
     args = parser.parse_args()
     if min(args.train_groups, args.development_groups, args.batch_size, args.threads) < 1:
@@ -158,7 +163,7 @@ def main():
         "head_fit_seconds": fitted - encoded,
         "encoded_images": len(keys),
     })
-    checkpoint = {"encoder": "CLIP ViT-B/32", "weights": weights.tolist(), "confidence_threshold": threshold}
+    checkpoint = {"encoder": PAIRWISE_ENCODER, "weights": weights.tolist(), "confidence_threshold": threshold}
     for path, document in ((args.checkpoint, checkpoint), (args.report, report)):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
