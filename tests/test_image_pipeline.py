@@ -2,7 +2,7 @@ import unittest
 from algorithms.preprocessing.pipeline import preprocess_images
 from algorithms.cropping.pipeline import generate_candidates
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
 from algorithms.image_pipeline import prepare_candidates
 from algorithms.quality.pipeline import check_image_quality
 
@@ -12,7 +12,11 @@ class TestImagePipeline(unittest.TestCase):
         self.tmp = Path("tests/data/test_tmp")
         self.tmp.mkdir(parents=True, exist_ok=True)
         for i in range(3):
-            Image.new("RGB", (60, 40), (i * 60, 100, 150)).save(self.tmp / f"t{i}.jpg")
+            im = Image.new("RGB", (60, 40), "white")
+            draw = ImageDraw.Draw(im)
+            draw.rectangle((5 + i * 15, 5, 20 + i * 15, 35), fill="black")
+            im.save(self.tmp / f"t{i}.jpg")
+
 
     def test_mapping(self):
         paths = [str(self.tmp / f"t{i}.jpg") for i in range(3)]

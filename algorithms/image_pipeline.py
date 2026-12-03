@@ -10,9 +10,24 @@ def prepare_candidates(image_paths, output_dir, config=None):
     quality_results = check_image_quality(candidates, config)
     valid_ids = {q["candidate_id"] for q in quality_results if q["is_valid"]}
     valid_candidates = [c for c in candidates if c["candidate_id"] in valid_ids]
+    candidate_ids = {c["candidate_id"] for c in candidates}
+    skipped_images = []
+    for image in images:
+        if image["image_id"] in candidate_ids:
+            continue
+        reasons = list(image.get("defects") or [])
+        if image.get("is_duplicate"):
+            reasons.append("duplicate")
+        skipped_images.append({
+            "image_id": image["image_id"],
+            "source_filename": image.get("source_filename") or image["filename"],
+            "reason": reasons or ["no_candidate"],
+        })
     return {
         "images": images,
         "candidates": candidates,
         "quality_results": quality_results,
         "valid_candidates": valid_candidates,
+        "skipped_images": skipped_images,
     }
+
