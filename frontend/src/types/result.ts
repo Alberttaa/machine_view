@@ -14,6 +14,12 @@ export interface SelectionResult {
   /** 推荐理由的结构化拆分，可选 */
   explanation_points?: string[]
   candidates: CandidateInfo[]
+  /** 预处理阶段跳过的图片（重复图/损坏图）及原因，来自 A 的 skipped_images */
+  skipped_images?: {
+    image_id?: string
+    source_filename?: string
+    reason?: string[]
+  }[]
   /** 后端返回的置信度（若有），用于解释是否触发偏好比较 */
   confidence?: number
   /** 是否跳过了偏好比较环节 */

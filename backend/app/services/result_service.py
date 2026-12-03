@@ -39,6 +39,14 @@ def build_result(task_id: str, raw: dict[str, Any]) -> dict[str, Any]:
     selection = raw["selection"]
     status = selection.get("status", "completed")
     candidates = [_to_candidate(c) for c in selection.get("candidates", [])]
+    skipped = [
+        {
+            "image_id": item.get("image_id"),
+            "source_filename": item.get("source_filename"),
+            "reason": item.get("reason") or [],
+        }
+        for item in raw.get("skipped_images", [])
+    ]
     triggered = bool(selection.get("preference_triggered"))
 
     best_image_id = selection.get("best_image_id") if status == "completed" else None
@@ -52,6 +60,7 @@ def build_result(task_id: str, raw: dict[str, Any]) -> dict[str, Any]:
         "explanation": selection.get("explanation"),
         "explanation_points": None,  # B 未返回结构化要点时保持 null，前端不编造
         "candidates": candidates,
+        "skipped_images": skipped,
         "confidence": selection.get("confidence"),
         "preference_skipped": not triggered,
         "preference_triggered": triggered,

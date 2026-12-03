@@ -56,20 +56,25 @@ def save_uploads(files: list[UploadFile], task_id: str) -> list[Path]:
         if ext not in ALLOWED_IMAGE_EXTENSIONS:
             raise ApiError(415, f"不支持的图片格式：{ext or original}")
 
-        stem = _safe_name(Path(original).stem)
-        filename = f"{stem}{ext}"
-        if filename in used:  # 同名文件加序号，避免覆盖
-            idx = 2
-            while f"{stem}_{idx}{ext}" in used:
-                idx += 1
-            filename = f"{stem}_{idx}{ext}"
-        used.add(filename)
-
         content = upload.file.read()
         if len(content) > MAX_FILE_SIZE_MB * 1024 * 1024:
             raise ApiError(413, f"单张图片不能超过 {MAX_FILE_SIZE_MB} MB：{original}")
 
-        dest = task_dir / filename
+        # image_id 由 A 组在 preprocess_images 中统一分配（基于 path.stem），
+        # C 只保留原始文件名、不再追加后缀，否则会与 A 的唯一 ID 分配冲突。
+        # 完全同名时放进 dup_N 子目录避免覆盖，同时保持 stem 不变。
+        stem = _safe_name(Path(original).stem)
+        filename = f"{stem}{ext}"
+        dest_dir = task_dir
+        if filename in used:
+            idx = 2
+            while (task_dir / f"dup_{idx}" / filename).exists():
+                idx += 1
+            dest_dir = task_dir / f"dup_{idx}"
+            dest_dir.mkdir(parents=True, exist_ok=True)
+        used.add(filename)
+
+        dest = dest_dir / filename
         dest.write_bytes(content)
         saved.append(dest)
     return saved

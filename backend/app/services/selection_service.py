@@ -2,7 +2,7 @@
 
 严格按队友已写好的接口签名调用，不改写算法输出：
   A: algorithms.image_pipeline.prepare_candidates(image_paths, output_dir, config=None)
-     -> {"images", "candidates", "quality_results", "valid_candidates"}
+     -> {"images", "candidates", "quality_results", "valid_candidates", "skipped_images"}
      config 键: smart_crop / blur_threshold / ratio_threshold
   B: algorithms.selection.run_selection(candidates, quality_results,
                                         user_preferences=None, config=None)
@@ -104,4 +104,6 @@ def run_pipeline(
         "images": prepared.get("images", []),
         "candidates": prepared.get("candidates", []),
         "quality_results": prepared.get("quality_results", []),
+        # A 新增：预处理阶段跳过的重复图/损坏图及原因，供结果页展示。
+        "skipped_images": prepared.get("skipped_images", []),
     }

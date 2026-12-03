@@ -360,6 +360,32 @@ export default function Result() {
         />
       )}
 
+      {(result.skipped_images?.length ?? 0) > 0 && (
+        <Collapse
+          className="section-gap"
+          items={[
+            {
+              key: 'skipped',
+              label: `预处理跳过（${result.skipped_images?.length}）· 重复图或损坏图，未生成候选`,
+              children: (
+                <Space direction="vertical" size={8} style={{ width: '100%' }}>
+                  {result.skipped_images?.map((item, idx) => (
+                    <div key={`${item.image_id ?? 'skip'}-${idx}`}>
+                      <span style={{ fontSize: 13 }}>
+                        {item.source_filename || item.image_id || '未命名图片'}
+                      </span>
+                      {(item.reason ?? []).map((r) => (
+                        <Tag key={r} style={{ marginLeft: 6 }}>{r}</Tag>
+                      ))}
+                    </div>
+                  ))}
+                </Space>
+              )
+            }
+          ]}
+        />
+      )}
+
       <Card className="section-gap" title="你的选择">
         <Row gutter={20}>
           <Col xs={24} md={10}>
