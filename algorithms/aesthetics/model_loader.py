@@ -53,15 +53,27 @@ class _AestheticPredictor:
         self.preprocess = preprocess
         self.head = head
 
-    def encode(self, image_paths):
+    def encode(self, image_paths, *, full_frame=False):
         """Encode a nonempty batch as normalized CLIP image embeddings."""
-        import torch
         from PIL import Image, ImageOps
 
-        pixels = []
-        for image_path in image_paths:
-            with Image.open(image_path) as image:
-                pixels.append(self.preprocess(ImageOps.exif_transpose(image).convert("RGB")))
+        def rgb_images():
+            for image_path in image_paths:
+                with Image.open(image_path) as image:
+                    rgb = ImageOps.exif_transpose(image).convert("RGB")
+                if full_frame:
+                    rgb = ImageOps.pad(
+                        rgb, (224, 224), method=Image.Resampling.BICUBIC, color=(123, 117, 104),
+                    )
+                yield rgb
+
+        return self.encode_rgb(rgb_images())
+
+    def encode_rgb(self, images):
+        """Encode a nonempty batch of already oriented RGB Pillow images."""
+        import torch
+
+        pixels = [self.preprocess(image) for image in images]
         with torch.inference_mode():
             return torch.nn.functional.normalize(self.vision(torch.stack(pixels)).float(), dim=-1)
 

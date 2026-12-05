@@ -26,3 +26,14 @@ $env:OMP_NUM_THREADS = "4"
 ```
 
 运行结果包含模型加载耗时、这一批照片的评分耗时和按分数排序的候选清单。
+
+## 局部感知融合选片
+
+把同组原图一次传给命令行，程序按融合分降序输出，第一名即推荐照片。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install numpy opencv-python
+.\.venv\Scripts\python.exe -m experiments.scripts.score_images --local-fusion frontend/public/images/IMG_8102.jpg frontend/public/images/IMG_8103.jpg frontend/public/images/IMG_8105.jpg
+```
+
+Python 调用可在 `run_selection` 中设置 `config={"selection_mode": "local_fusion"}`。该模式对通过质量筛查的照片做组内归一化，某项特征在本组内相同时，该项贡献为 0。`total_score` 是最终融合分，`aesthetic_scores.overall` 是 LAION 分，`fusion_scores` 记录原始特征、归一化结果和曝光系数。

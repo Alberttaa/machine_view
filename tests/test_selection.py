@@ -1,4 +1,6 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock
 
 from algorithms.selection import run_selection
@@ -100,6 +102,42 @@ class RunSelectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "img_003"):
             run_selection(self.candidates, self.quality[1:], config={"predict": predict})
         predict.assert_not_called()
+
+    def test_local_fusion_uses_original_and_penalizes_full_frame_exposure(self):
+        from PIL import Image
+
+        with TemporaryDirectory() as directory:
+            plain_path = Path(directory) / "plain.png"
+            detailed_path = Path(directory) / "detailed.png"
+            Image.new("L", (10, 10), 128).save(plain_path)
+
+            detailed = Image.new("L", (10, 10), 128)
+            for y in range(2, 8):
+                for x in range(2, 8):
+                    detailed.putpixel((x, y), 64 if (x + y) % 2 else 192)
+            for x in range(6):
+                detailed.putpixel((x, 0), 251)
+                detailed.putpixel((x, 9), 4)
+            detailed.save(detailed_path)
+
+            candidates = [
+                {**self.candidates[0], "image_path": plain_path},
+                {**self.candidates[1], "source_image_path": detailed_path},
+            ]
+            scores = {plain_path: {"overall": 0.9}, detailed_path: {"overall": 0.6}}
+            result = run_selection(candidates, self.quality[1:], config={
+                "selection_mode": "local_fusion", "predict": scores.__getitem__,
+            })
+
+        top, bottom = result["candidates"]
+        self.assertEqual(top["image_path"], "crop.jpg")
+        self.assertEqual(result["best_image_id"], "img_001")
+        self.assertEqual((top["rank"], top["aesthetic_rank"]), (1, 2))
+        self.assertAlmostEqual(top["fusion_scores"]["extreme_pixel_fraction"], 0.12)
+        self.assertEqual(top["fusion_scores"]["raw_contrast"], 64.0)
+        self.assertAlmostEqual(top["total_score"], 0.64)
+        self.assertAlmostEqual(bottom["total_score"], 0.45)
+        self.assertFalse(result["preference_triggered"])
 
     def test_rejects_duplicate_candidate_and_quality_ids(self):
         with self.assertRaisesRegex(ValueError, "Duplicate candidate ID"):
