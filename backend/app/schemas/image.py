@@ -34,6 +34,7 @@ class CandidateInfo(BaseModel):
     quality_status: str = "passed"
     quality_info: Optional[dict] = None
     aesthetic_scores: Optional[dict[str, float]] = None
+    fusion_scores: Optional[dict[str, float]] = None
     total_score: Optional[float] = None
     rank: Optional[int] = None
     in_preference: Optional[bool] = None

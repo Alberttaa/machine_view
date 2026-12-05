@@ -26,6 +26,7 @@ export default function Upload() {
   const [loadingSample, setLoadingSample] = useState(false)
 
   const enoughPhotos = photos.length >= MIN_PHOTOS
+  const usesFusion = !USE_MOCK && params.ranking_method === 'local_fusion'
 
   const handleSubmit = async () => {
     if (!enoughPhotos) {
@@ -150,19 +151,45 @@ export default function Upload() {
 
             <Divider style={{ margin: '12px 0' }} />
 
-            <div className="config-row">
-              <div>
-                <div className="config-label">个性化偏好</div>
-                <div className="config-desc">在排序中参考历史偏好样本</div>
-              </div>
-              <Switch
-                size="small"
-                checked={params.enable_preference}
-                onChange={(v) => updateParams({ enable_preference: v })}
-              />
-            </div>
+            {!USE_MOCK && (
+              <>
+                <div className="config-row">
+                  <div>
+                    <div className="config-label">排序算法</div>
+                    <div className="config-desc">局部融合计入清晰度、对比度与曝光</div>
+                  </div>
+                  <Select
+                    aria-label="排序算法"
+                    size="small"
+                    style={{ width: 132 }}
+                    value={params.ranking_method}
+                    onChange={(value) => updateParams({ ranking_method: value })}
+                    options={[
+                      { value: 'local_fusion', label: '局部特征融合' },
+                      { value: 'aesthetic', label: '美学评分' }
+                    ]}
+                  />
+                </div>
+                <Divider style={{ margin: '12px 0' }} />
+              </>
+            )}
 
-            <Divider style={{ margin: '12px 0' }} />
+            {!usesFusion && (
+              <>
+                <div className="config-row">
+                  <div>
+                    <div className="config-label">个性化偏好</div>
+                    <div className="config-desc">在排序中参考历史偏好样本</div>
+                  </div>
+                  <Switch
+                    size="small"
+                    checked={params.enable_preference}
+                    onChange={(v) => updateParams({ enable_preference: v })}
+                  />
+                </div>
+                <Divider style={{ margin: '12px 0' }} />
+              </>
+            )}
 
             <div className="config-row">
               <div>

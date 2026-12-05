@@ -28,6 +28,7 @@ def _to_candidate(item: dict[str, Any]) -> dict[str, Any]:
         "quality_status": item.get("quality_status", "passed"),
         "quality_info": quality_info,
         "aesthetic_scores": item.get("aesthetic_scores"),
+        "fusion_scores": item.get("fusion_scores"),
         "total_score": item.get("total_score"),
         "rank": item.get("rank"),
         "in_preference": item.get("in_preference"),

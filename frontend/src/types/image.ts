@@ -13,6 +13,15 @@ export type CandidateType = 'original' | 'crop'
 
 export type QualityStatus = 'passed' | 'rejected'
 
+export interface FusionScores {
+  raw_sharpness: number
+  raw_contrast: number
+  normalized_sharpness: number
+  normalized_contrast: number
+  extreme_pixel_fraction: number
+  exposure_multiplier: number
+}
+
 export interface CandidateInfo {
   candidate_id: string
   /** 关联的原始照片 id，裁剪候选通过它回溯原图 */
@@ -26,6 +35,7 @@ export interface CandidateInfo {
   quality_info?: Record<string, unknown>
   /** 评价维度与分数，维度由后端返回，前端不做假设 */
   aesthetic_scores?: Record<string, number>
+  fusion_scores?: FusionScores | null
   total_score?: number
   rank?: number
 }

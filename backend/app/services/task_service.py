@@ -52,6 +52,7 @@ def create_task(image_count: int, params: dict[str, Any]) -> str:
             "processed_count": 0,
             "total_count": image_count,
             "preference_triggered": False,
+            "ranking_method": params.get("ranking_method", "local_fusion"),
             "message": "任务已创建，等待处理",
             "error": None,
             "params": dict(params),
@@ -130,18 +131,20 @@ def start_task(task_id: str, image_paths: list[str]) -> None:
 
     def worker():
         try:
-            # 把所有历史反馈作为 user_preferences 传给 B（B 端按 task_id 过滤）
-            preferences = feedback_service.load_all()
+            ranking_method = params.get("ranking_method", "local_fusion")
+            enable_preference = ranking_method == "aesthetic" and params.get("enable_preference", True)
             settings = {
                 "task_id": task_id,
                 "enable_crop": params.get("enable_crop", True),
-                "enable_preference": params.get("enable_preference", True),
-                "user_preferences": preferences,
+                "ranking_method": ranking_method,
+                "enable_preference": enable_preference,
             }
+            if enable_preference:
+                settings["user_preferences"] = feedback_service.load_all()
 
             # 训练好的偏好模型（B 提供）：权重存在时自动启用，返回 pairwise_predict
             # 与权重自带的 confidence_threshold；缺失时按配置回退规则基线或明确失败。
-            if settings["enable_preference"] and LEARNED_PREFERENCE:
+            if enable_preference and LEARNED_PREFERENCE:
                 try:
                     from algorithms.preference.pairwise_model import load_pairwise_config
 

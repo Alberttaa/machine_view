@@ -2,7 +2,7 @@
 
 机器视觉课程项目「智能选片系统（Smart Photo Selector）」的完整实现（React 前端 + FastAPI 后端 + A/B 算法模块）。
 
-**核心链路**：上传同场景多张照片 → 配置任务参数 → 后端异步处理（调用 A：候选生成 / 预处理 / 质量筛查 → 调用 B：美学评分 / 置信度评估 / 条件偏好比较）→ 展示最佳照片与**原始图片选片 ID** → 用户反馈（接受 / 更换 / 手动指定）。
+**核心链路**：上传同场景多张照片 → A 预处理、生成候选并筛查质量 → B 进行局部特征融合或美学排序 → C 在前端展示推荐、各项得分和**原始图片选片 ID**，并记录用户反馈。
 
 > **选片结果以 `best_image_id`（原始图片 ID）为准**，这是提交给老师的答案；`best_candidate_id` 只是内部追踪用的候选 ID（可能是裁剪图）。结果页对此有醒目展示。
 
@@ -41,6 +41,8 @@ npm run dev      # http://localhost:5174，/api 已代理到 127.0.0.1:8000
 ```
 
 `frontend/.env` 中 `VITE_USE_MOCK=false` 时前端走真实后端（默认即如此）；想无后端演示可设 `VITE_USE_MOCK=true`，页面右上角会显示「演示数据」标识。
+
+真实模式的「排序算法」默认为「局部特征融合」。它在通过 A 质量筛查的候选中，融合原图 LAION 分、中心清晰度与对比度，并计入曝光惩罚。切换到「美学评分」可使用原有排序并选择是否启用偏好比较。
 
 ```bash
 npm run build        # 类型检查 + 生产构建，产物在 dist/
@@ -107,7 +109,7 @@ frontend/
 
 1. 后端已按 `docs/api-mapping.md` 实现 `/api/tasks` 等接口（`backend/app/api/`）
 2. `frontend/.env` 设 `VITE_USE_MOCK=false`（默认），`VITE_API_BASE` 默认 `/api`；本地开发由 `vite.config.ts` 代理 `/api` 与 `/static` 到 `http://127.0.0.1:8000`
-3. 后端 `services/selection_service.py` 是**唯一调用 A/B 算法的地方**：`prepare_candidates()` → `run_selection()`；运行前需先把队友分支的 `algorithms/` 实现合入当前分支
+3. 后端 `services/selection_service.py` 调用现有 A/B 算法接口 `prepare_candidates()` → `run_selection()`
 4. 若后端字段不同，**只改 `src/services/*` 与 `src/types/*`**，页面无需改动
 
 ## 端到端真跑通（老师给的 testA）

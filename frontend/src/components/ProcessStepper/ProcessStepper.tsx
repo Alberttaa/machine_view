@@ -5,6 +5,7 @@ interface Props {
   status?: TaskStatus
   preferenceTriggered: boolean
   enableCrop: boolean
+  usesFusion: boolean
 }
 
 const STEPS: Array<{ key: TaskStatus; title: string; desc: string }> = [
@@ -31,7 +32,7 @@ const STATUS_INDEX: Record<TaskStatus, number> = {
   failed: 6
 }
 
-export default function ProcessStepper({ status, preferenceTriggered, enableCrop }: Props) {
+export default function ProcessStepper({ status, preferenceTriggered, enableCrop, usesFusion }: Props) {
   const current = status ? STATUS_INDEX[status] : -1
   const isError = status === 'failed' || status === 'all_poor'
   const aborted = isError
@@ -39,6 +40,7 @@ export default function ProcessStepper({ status, preferenceTriggered, enableCrop
   const items = STEPS.map((step, index) => {
     const skipped =
       (step.key === 'cropping' && !enableCrop) ||
+      (step.key === 'confidence' && usesFusion) ||
       (step.key === 'preference' && !preferenceTriggered)
 
     const stepStatus = skipped
@@ -54,7 +56,7 @@ export default function ProcessStepper({ status, preferenceTriggered, enableCrop
     return {
       title: (
         <span style={{ fontSize: 13 }}>
-          {step.title}
+          {usesFusion && step.key === 'scoring' ? '局部特征融合评分' : step.title}
           {skipped && (
             <Tag style={{ marginInlineStart: 6, fontSize: 11 }} color="default">
               {step.key === 'cropping' ? '未启用' : '已跳过'}
@@ -64,10 +66,12 @@ export default function ProcessStepper({ status, preferenceTriggered, enableCrop
       ),
       description: (
         <span style={{ fontSize: 11.5, color: '#8a919c' }}>
-          {skipped && step.key === 'preference'
+          {usesFusion && skipped && (step.key === 'preference' || step.key === 'confidence')
+            ? '局部特征融合直接按综合评分排序'
+            : skipped && step.key === 'preference'
             ? aborted
               ? '任务提前结束，未进入偏好比较'
-              : '当前评分结果较为可靠，已跳过偏好比较'
+              : '未进入偏好比较'
             : step.desc}
         </span>
       ),

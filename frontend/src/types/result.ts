@@ -21,7 +21,7 @@ export interface SelectionResult {
     reason?: string[]
   }[]
   /** 后端返回的置信度（若有），用于解释是否触发偏好比较 */
-  confidence?: number
+  confidence?: number | null
   /** 是否跳过了偏好比较环节 */
   preference_skipped?: boolean
 }

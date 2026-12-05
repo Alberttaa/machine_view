@@ -6,6 +6,7 @@
 from fastapi import APIRouter, File, Form, UploadFile
 
 from ..core.exceptions import ApiError
+from ..schemas.task import RankingMethod
 from ..services import task_service
 from ..utils.file_utils import save_uploads
 
@@ -18,6 +19,7 @@ async def create_task(
     scene_type: str = Form("auto"),
     enable_crop: bool = Form(True),
     enable_preference: bool = Form(True),
+    ranking_method: RankingMethod = Form("local_fusion"),
     display_mode: str = Form("full"),
     demo_scenario: str | None = Form(None),
 ):
@@ -32,6 +34,7 @@ async def create_task(
             "scene_type": scene_type,
             "enable_crop": enable_crop,
             "enable_preference": enable_preference,
+            "ranking_method": ranking_method,
             "display_mode": display_mode,
         },
     )

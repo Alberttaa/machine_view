@@ -31,6 +31,7 @@
 | `scene_type` | string | `auto` / `portrait` / `landscape` / `other` |
 | `enable_crop` | string bool | 是否生成裁剪候选 |
 | `enable_preference` | string bool | 是否启用个性化偏好 |
+| `ranking_method` | string | `local_fusion`（默认）或 `aesthetic`。个性化偏好仅用于 `aesthetic` |
 | `display_mode` | string | `full` / `best_only` |
 
 响应：`{ "task_id": "task_001", "status": "pending", "message": "任务创建成功" }`
@@ -108,6 +109,7 @@
 
 - 结果页醒目展示 `best_image_id`；`best_candidate_id` 只作候选编号展示，两者不可混用
 - `total_score` 与 `aesthetic_scores` 统一 **0–1**，页面按 0–100 展示（`formatScore`）
+- 局部融合候选同时返回 `fusion_scores`，其中包括原始与归一化清晰度、对比度、极端曝光像素比例和曝光系数
 - `aesthetic_scores` 的 **key 即维度名**，前端按后端返回的 key 动态渲染，不写死"构图/色彩/光影"
 - `quality_status = rejected` 的候选不进候选网格，折叠进「已筛除照片」，原因取 `quality_info.reason`
 - `explanation` 为 `null` 时，结果页显示"后端未返回推荐理由"，**前端不编造理由**

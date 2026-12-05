@@ -161,7 +161,7 @@ export default function CandidateDetail() {
           </Card>
 
           <Card title="美学评分" style={{ marginBottom: 16 }}>
-            <ScorePanel scores={detail.aesthetic_scores} />
+            <ScorePanel scores={detail.aesthetic_scores} fusion={detail.fusion_scores} />
           </Card>
 
           {!rejected ? (

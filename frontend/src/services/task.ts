@@ -18,6 +18,7 @@ export async function createTask(
   form.append('scene_type', params.scene_type)
   form.append('enable_crop', String(params.enable_crop))
   form.append('enable_preference', String(params.enable_preference))
+  form.append('ranking_method', params.ranking_method)
   form.append('display_mode', params.display_mode)
   if (params.demo_scenario) form.append('demo_scenario', params.demo_scenario)
 

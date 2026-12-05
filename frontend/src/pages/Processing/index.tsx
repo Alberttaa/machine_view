@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ProcessStepper from '@/components/ProcessStepper'
 import ProgressPanel from '@/components/ProgressPanel'
+import { USE_MOCK } from '@/services/request'
 import { useTaskStore } from '@/stores/taskStore'
 
 const POLL_INTERVAL = 800
@@ -18,6 +19,7 @@ export default function Processing() {
   const fetchStatus = useTaskStore((s) => s.fetchStatus)
   const fetchResult = useTaskStore((s) => s.fetchResult)
   const timerRef = useRef<number>()
+  const usesFusion = !USE_MOCK && (status?.ranking_method ?? params.ranking_method) === 'local_fusion'
 
   useEffect(() => {
     if (paramTaskId) setTaskId(paramTaskId)
@@ -85,6 +87,7 @@ export default function Processing() {
               status={status?.status}
               preferenceTriggered={status?.preference_triggered ?? false}
               enableCrop={params.enable_crop}
+              usesFusion={usesFusion}
             />
           </Card>
         </Col>
@@ -100,7 +103,7 @@ export default function Processing() {
                 {params.enable_crop ? <Tag color="blue">已启用</Tag> : <Tag>未启用</Tag>}
               </Descriptions.Item>
               <Descriptions.Item label="个性化偏好">
-                {params.enable_preference ? <Tag color="blue">已启用</Tag> : <Tag>未启用</Tag>}
+                {!usesFusion && params.enable_preference ? <Tag color="blue">已启用</Tag> : <Tag>未启用</Tag>}
               </Descriptions.Item>
               <Descriptions.Item label="照片数量">
                 {status ? `${status.total_count} 张` : '—'}

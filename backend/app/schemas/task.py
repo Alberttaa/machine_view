@@ -12,6 +12,7 @@ TaskState = Literal[
     "pending", "preprocessing", "cropping", "quality", "scoring",
     "confidence", "preference", "explaining", "completed", "all_poor", "failed",
 ]
+RankingMethod = Literal["local_fusion", "aesthetic"]
 
 
 class CreateTaskRequest(BaseModel):
@@ -20,6 +21,7 @@ class CreateTaskRequest(BaseModel):
     scene_type: str = "auto"
     enable_crop: bool = True
     enable_preference: bool = True
+    ranking_method: RankingMethod = "local_fusion"
     display_mode: str = "full"
     demo_scenario: Optional[str] = None
 
@@ -34,5 +36,6 @@ class TaskStatus(BaseModel):
     processed_count: int = 0
     total_count: int = 0
     preference_triggered: bool = False
+    ranking_method: RankingMethod = "local_fusion"
     message: Optional[str] = None
     error: Optional[str] = None

@@ -10,6 +10,7 @@ const DEFAULT_PARAMS: CreateTaskParams = {
   scene_type: 'auto',
   enable_crop: true,
   enable_preference: true,
+  ranking_method: 'local_fusion',
   display_mode: 'full',
   demo_scenario: 'normal'
 }

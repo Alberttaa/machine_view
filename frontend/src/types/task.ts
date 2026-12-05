@@ -23,6 +23,7 @@ export interface TaskInfo {
   total_count: number
   /** 是否触发了偏好比较（条件执行模块） */
   preference_triggered: boolean
+  ranking_method?: RankingMethod
 }
 
 /** 任务状态接口返回值，比 TaskInfo 多提示与错误字段 */
@@ -35,12 +36,14 @@ export interface CreateTaskParams {
   scene_type: SceneType
   enable_crop: boolean
   enable_preference: boolean
+  ranking_method: RankingMethod
   display_mode: DisplayMode
   /** 仅 Demo 使用：指定演示哪一类任务结果 */
   demo_scenario?: DemoScenario
 }
 
 export type SceneType = 'auto' | 'portrait' | 'landscape' | 'other'
+export type RankingMethod = 'local_fusion' | 'aesthetic'
 
 export type DisplayMode = 'full' | 'best_only'
 

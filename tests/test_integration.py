@@ -8,6 +8,7 @@ best_image_id 来自 B 的 source_image_id 映射，而不是前端写死。
 import numpy as np
 from PIL import Image
 
+from backend.app.services.result_service import build_result
 from backend.app.services.selection_service import run_pipeline
 
 
@@ -51,3 +52,34 @@ def test_a_to_b_pipeline_returns_real_best_image_id(tmp_path):
     # 排名第一是亮度更高的那张：证明分数来自注入的评分函数，不是常量。
     assert selection["candidates"][0]["candidate_id"] == "bright"
     assert selection["candidates"][0]["total_score"] > selection["candidates"][1]["total_score"]
+
+
+def test_local_fusion_scores_reach_the_frontend_payload(tmp_path, monkeypatch):
+    from backend.app.services import selection_service
+
+    monkeypatch.setattr(selection_service, "CANDIDATE_DIR", tmp_path / "candidates")
+    for index in (1, 2):
+        _make_noisy_image(tmp_path / f"photo_{index}.png", shift=index * 16, seed=index)
+
+    stages = []
+    raw = run_pipeline(
+        sorted(tmp_path.glob("*.png")),
+        config={"ranking_method": "local_fusion", "predict": _brightness_predict},
+        progress=stages.append,
+    )
+    result = build_result("test_fusion", raw)
+
+    assert result["status"] == "completed"
+    assert result["confidence"] is None
+    assert result["preference_skipped"] is True
+    assert "confidence" not in stages
+    ranked = [candidate for candidate in result["candidates"] if candidate["rank"]]
+    assert len(ranked) == 4
+    assert ranked[0]["source_image_id"] == result["best_image_id"]
+    assert ranked[0]["candidate_type"] == "original"
+    for candidate in ranked:
+        features = candidate["fusion_scores"]
+        base_score = (0.5 * candidate["aesthetic_scores"]["overall"]
+                      + 0.3 * features["normalized_sharpness"]
+                      + 0.2 * features["normalized_contrast"])
+        assert candidate["total_score"] == base_score * features["exposure_multiplier"]

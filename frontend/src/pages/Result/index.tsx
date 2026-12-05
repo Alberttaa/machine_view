@@ -311,24 +311,24 @@ export default function Result() {
               综合评分 <b style={{ fontSize: 18, color: '#1d4ed8' }}>{formatScore(best.total_score)}</b>
               <span className="muted" style={{ fontSize: 12 }}> / 100</span>
             </div>
-            <ScorePanel scores={best.aesthetic_scores} />
+            <ScorePanel scores={best.aesthetic_scores} fusion={best.fusion_scores} />
           </Card>
 
-          <Card title="置信度与决策">
+          {!best.fusion_scores && <Card title="置信度与决策">
             <Space direction="vertical" size={8} style={{ width: '100%', fontSize: 12.5 }}>
               <div>
-                置信度：<b>{result.confidence !== undefined ? result.confidence.toFixed(2) : '—'}</b>
+                置信度：<b>{result.confidence?.toFixed(2) ?? '—'}</b>
               </div>
               <div>
                 偏好比较环节：
                 {result.preference_skipped ? (
-                  <Tag color="default">已跳过（当前评分结果较为可靠）</Tag>
+                  <Tag color="default">已跳过</Tag>
                 ) : (
                   <Tag color="geekblue">已执行</Tag>
                 )}
               </div>
             </Space>
-          </Card>
+          </Card>}
         </Space>
       </div>
 
