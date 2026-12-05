@@ -1,4 +1,4 @@
-"""Run the LAION scoring baseline on local candidate images."""
+"""Rank a group of local photographs with LAION or local feature fusion."""
 
 import argparse
 import json
@@ -7,11 +7,13 @@ from time import perf_counter
 
 from algorithms.aesthetics.model_loader import load_aesthetic_model
 from algorithms.aesthetics.scorer import score_candidates
+from algorithms.quality.local_fusion import score_local_fusion
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("images", nargs="+", type=Path)
+    parser.add_argument("--local-fusion", action="store_true", help="Rank originals by aesthetics and central quality")
     args = parser.parse_args()
 
     for image in args.images:
@@ -26,7 +28,8 @@ def main():
     start = perf_counter()
     load_aesthetic_model()
     loaded = perf_counter()
-    rankings = score_candidates(candidates)
+    score_group = score_local_fusion if args.local_fusion else score_candidates
+    rankings = score_group(candidates)
     finished = perf_counter()
 
     print(json.dumps({
