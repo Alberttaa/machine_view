@@ -1,10 +1,4 @@
-import {
-  BarChartOutlined,
-  HeartOutlined,
-  HistoryOutlined,
-  PlusCircleOutlined,
-  SettingOutlined
-} from '@ant-design/icons'
+import { HeartOutlined, HistoryOutlined, PlusCircleOutlined } from '@ant-design/icons'
 import { Menu } from 'antd'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -20,14 +14,6 @@ const items = [
     children: [
       { key: '/history', icon: <HistoryOutlined />, label: '历史任务' },
       { key: '/preferences', icon: <HeartOutlined />, label: '我的偏好' }
-    ]
-  },
-  {
-    type: 'group' as const,
-    label: '系统',
-    children: [
-      { key: '/evaluation', icon: <BarChartOutlined />, label: '模型评估' },
-      { key: '/settings', icon: <SettingOutlined />, label: '系统设置' }
     ]
   }
 ]
@@ -64,7 +50,7 @@ export default function AppSidebar() {
       <div className="app-sidebar-foot">
         <div className="app-sidebar-foot-title">当前阶段</div>
         <div className="app-sidebar-foot-text">
-          P0 基础选片流程 · P1 偏好与历史 · P2 评估与设置
+          P0 基础选片流程 · P1 偏好与历史
         </div>
       </div>
     </div>

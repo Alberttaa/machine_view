@@ -79,7 +79,6 @@ frontend/
 │  │  ├─ ProgressPanel/           进度环 + 统计 + 异常提示
 │  │  ├─ ScorePanel/              维度评分（只渲染后端返回维度）
 │  │  ├─ FeedbackPanel/           接受 / 更换 / 手动指定 + 原因
-│  │  └─ Chart/                   ECharts 封装
 │  ├─ layouts/MainLayout.tsx      侧栏 + 顶栏 + 内容区
 │  ├─ pages/
 │  │  ├─ Upload/                  开始选片（P0）
@@ -122,6 +121,22 @@ frontend/
 
 ## 测试与部署交付
 
+### 可执行文件（Windows，已交付）
+
+`deployment/build/智能选片系统.exe` 是单文件可执行程序，**双击即可运行**，无需安装 Python、无需改代码、无需联网：
+
+- 自动启动服务并打开 `http://127.0.0.1:8000`
+- 前端页面、A/B 算法、CLIP 权重与 BPE 词表均已打包在内
+- 实测：测试集 A05 六图上传 → `completed`，`best_image_id=10`，耗时 6.3 秒
+
+交付说明见 `deployment/可执行文件使用说明.md`。从源码重建：
+
+```powershell
+.venv\Scripts\python.exe -m PyInstaller --clean --noconfirm deployment/smart_photo_selector.spec
+```
+
+### 开发测试与 Docker 备选
+
 ```bash
 # C 侧测试（A/B 源码已就位即可跑）
 pip install -r requirements-dev.txt
@@ -136,8 +151,6 @@ bash deployment/build_image.sh
 # 产物：deployment/build/smart-photo-selector.tar.gz
 # 对方导入：docker load -i smart-photo-selector.tar.gz && docker run --rm -p 8000:8000 smart-photo-selector:latest
 ```
-
-> 若选「可执行文件」路线，可用 PyInstaller 打包 `backend.app.main` 加前端 dist，但模型权重仍需随包分发；Docker 路线对依赖（torch/CLIP）更稳，优先选 Docker。
 
 ## 算法模块来源（A / B）
 

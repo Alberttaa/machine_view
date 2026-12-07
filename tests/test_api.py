@@ -21,7 +21,6 @@ def _png_bytes() -> bytes:
 def test_health_and_root_contract():
     client = TestClient(app)
     assert client.get("/api/health").json() == {"status": "ok"}
-    assert client.get("/api/evaluation").json()["measured"] is False
 
 
 def test_create_task_and_results_contract(tmp_path, monkeypatch):

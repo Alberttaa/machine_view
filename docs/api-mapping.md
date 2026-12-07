@@ -17,7 +17,6 @@
 | 五 | POST | `/api/tasks/{task_id}/feedback` | `services/feedback.ts → submitFeedback` | ✅ | 提交用户反馈 |
 | 六 | GET | `/api/history` | `services/task.ts → getHistory` | ✅ | 历史任务列表 |
 | 七 | GET | `/api/preferences` | `services/feedback.ts → getPreferences` | ✅ | 用户偏好与反馈记录 |
-| 八 | GET | `/api/evaluation` | `services/evaluation.ts → getEvaluation` | ✅ | 模型评估指标 |
 
 ## 2. 关键接口字段
 
@@ -29,7 +28,7 @@
 |---|---|---|
 | `images` | file[] | 原始照片（多张） |
 | `scene_type` | string | `auto` / `portrait` / `landscape` / `other` |
-| `enable_crop` | string bool | 是否生成裁剪候选 |
+| `enable_crop` | string bool | 是否生成裁剪候选，默认 `false`（关闭时排名准确率更高） |
 | `enable_preference` | string bool | 是否启用个性化偏好 |
 | `ranking_method` | string | `local_fusion`（默认）或 `aesthetic`。个性化偏好仅用于 `aesthetic` |
 | `display_mode` | string | `full` / `best_only` |

@@ -64,7 +64,7 @@ def test_local_fusion_scores_reach_the_frontend_payload(tmp_path, monkeypatch):
     stages = []
     raw = run_pipeline(
         sorted(tmp_path.glob("*.png")),
-        config={"ranking_method": "local_fusion", "predict": _brightness_predict},
+        config={"ranking_method": "local_fusion", "enable_crop": True, "predict": _brightness_predict},
         progress=stages.append,
     )
     result = build_result("test_fusion", raw)

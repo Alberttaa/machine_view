@@ -140,7 +140,7 @@ export default function Upload() {
             <div className="config-row">
               <div>
                 <div className="config-label">智能裁剪</div>
-                <div className="config-desc">生成额外的裁剪候选图片</div>
+                <div className="config-desc">开启后生成额外的裁剪候选图片</div>
               </div>
               <Switch
                 size="small"

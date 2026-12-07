@@ -60,7 +60,7 @@ def run_pipeline(
         progress("cropping")
     output_dir = CANDIDATE_DIR / task_id
     a_config = {
-        "smart_crop": bool(settings.get("enable_crop", True)),
+        "smart_crop": bool(settings.get("enable_crop", False)),
         "blur_threshold": settings.get("blur_threshold", 3.0),
         "ratio_threshold": settings.get("ratio_threshold", 0.5),
     }

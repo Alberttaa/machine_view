@@ -8,7 +8,7 @@ import { toLocalPhoto, type LocalPhoto } from '@/utils/image'
 
 const DEFAULT_PARAMS: CreateTaskParams = {
   scene_type: 'auto',
-  enable_crop: true,
+  enable_crop: false,
   enable_preference: true,
   ranking_method: 'local_fusion',
   display_mode: 'full',

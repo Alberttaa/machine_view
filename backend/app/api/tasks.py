@@ -17,7 +17,7 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 async def create_task(
     images: list[UploadFile] = File(...),
     scene_type: str = Form("auto"),
-    enable_crop: bool = Form(True),
+    enable_crop: bool = Form(False),
     enable_preference: bool = Form(True),
     ranking_method: RankingMethod = Form("local_fusion"),
     display_mode: str = Form("full"),

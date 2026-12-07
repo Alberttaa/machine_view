@@ -24,6 +24,10 @@ __pycache__/
 .pytest_cache/
 .venv/
 
+# PyInstaller 编译中间产物（可执行文件本身放 deployment/build/）
+/build/
+*.spec.bak
+
 # 数据集、模型权重与运行产物
 /data/raw/*
 !/data/raw/.gitkeep

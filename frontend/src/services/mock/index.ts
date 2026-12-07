@@ -1,6 +1,5 @@
 import type { CandidateDetail } from '@/types/image'
 import type {
-  EvaluationData,
   FeedbackRecord,
   HistoryItem,
   PreferenceSummary,
@@ -155,28 +154,6 @@ const HISTORY: HistoryItem[] = [
   }
 ]
 
-const EVALUATION: EvaluationData = {
-  measured: false,
-  updated_at: '2026-11-02',
-  metrics: [
-    { module: '候选图片生成', metric: '有效候选比例', value: '—', status: 'pending', note: '待接入裁剪模块' },
-    { module: '质量筛查', metric: '缺陷识别准确率', value: '—', status: 'pending', note: '待 SPS 标注集实验' },
-    { module: '美学评分', metric: '排序相关性 (SRCC)', value: '—', status: 'pending', note: '待模型接入' },
-    { module: '置信度评估', metric: '高低置信样本分布', value: '—', status: 'pending', note: '阈值待标定' },
-    { module: '偏好模型', metric: 'Pairwise Accuracy', value: '—', status: 'pending', note: '待偏好模型训练' },
-    { module: '系统整体', metric: 'Top-1 与人工选择一致率', value: '—', status: 'pending', note: '待端到端测试' }
-  ],
-  ranking_series: [
-    { name: '美学评分', x: ['epoch 1', 'epoch 2', 'epoch 3', 'epoch 4'], values: [0, 0, 0, 0] },
-    { name: '评分 + 偏好比较', x: ['epoch 1', 'epoch 2', 'epoch 3', 'epoch 4'], values: [0, 0, 0, 0] }
-  ],
-  module_compare: [
-    { module: '质量筛查', baseline: 0, improved: 0 },
-    { module: '美学评分', baseline: 0, improved: 0 },
-    { module: '偏好比较', baseline: 0, improved: 0 }
-  ]
-}
-
 /** 统一分发：路径与真实后端一致 */
 export async function mockDispatch<T>(method: string, url: string, body?: unknown): Promise<T> {
   await wait()
@@ -213,14 +190,14 @@ export async function mockDispatch<T>(method: string, url: string, body?: unknow
     // 历史任务或刷新页面后内存中已无任务，返回一份默认完成结果，保证结果页可直接打开
     const result: SelectionResult = task
       ? buildResult(taskId, task.scenario, task.enable_crop, preferTriggered(task))
-      : buildResult(taskId, 'normal', true, true)
+      : buildResult(taskId, 'normal', false, true)
     return result as T
   }
 
   if (method === 'get' && /^\/tasks\/[^/]+\/candidates\/[^/]+$/.test(path)) {
     const [, , , , candidateId] = path.split('/')
     const taskId = path.split('/')[2]
-    const enableCrop = tasks.get(taskId)?.enable_crop ?? true
+    const enableCrop = tasks.get(taskId)?.enable_crop ?? false
     const detail = buildCandidateDetail(candidateId, enableCrop) as CandidateDetail | null
     if (!detail) throw new Error('候选照片不存在')
     return detail as T
@@ -262,10 +239,6 @@ export async function mockDispatch<T>(method: string, url: string, body?: unknow
       records
     }
     return summary as T
-  }
-
-  if (method === 'get' && path === '/evaluation') {
-    return EVALUATION as T
   }
 
   throw new Error(`Mock 未实现的接口：${method.toUpperCase()} ${url}`)

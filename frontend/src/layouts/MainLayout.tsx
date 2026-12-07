@@ -6,9 +6,7 @@ import AppSidebar from '@/components/AppSidebar'
 const PAGE_TITLES: Record<string, string> = {
   '/': '开始选片',
   '/history': '历史任务',
-  '/preferences': '我的偏好',
-  '/evaluation': '模型评估',
-  '/settings': '系统设置'
+  '/preferences': '我的偏好'
 }
 
 function resolveTitle(pathname: string): string {

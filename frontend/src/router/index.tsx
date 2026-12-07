@@ -15,8 +15,6 @@ const Result = lazy(() => import('@/pages/Result'))
 const CandidateDetail = lazy(() => import('@/pages/CandidateDetail'))
 const History = lazy(() => import('@/pages/History'))
 const Preferences = lazy(() => import('@/pages/Preferences'))
-const Evaluation = lazy(() => import('@/pages/Evaluation'))
-const Settings = lazy(() => import('@/pages/Settings'))
 
 const withSuspense = (node: ReactNode) => (
   <Suspense
@@ -42,8 +40,6 @@ const router = createHashRouter([
       { path: 'candidate/:taskId/:candidateId', element: withSuspense(<CandidateDetail />) },
       { path: 'history', element: withSuspense(<History />) },
       { path: 'preferences', element: withSuspense(<Preferences />) },
-      { path: 'evaluation', element: withSuspense(<Evaluation />) },
-      { path: 'settings', element: withSuspense(<Settings />) },
       { path: '*', element: <Navigate to="/" replace /> }
     ]
   }

@@ -76,18 +76,6 @@ def get_history():
     return list(reversed(items))
 
 
-@app.get("/api/evaluation")
-def get_evaluation():
-    """模型评估指标。
-
-    B 的实验结果尚未落盘时，按「数据诚实」约定返回 measured=false 的空结构，
-    前端显示「暂无实测数据」，绝不编造指标或曲线。
-    """
-    from .services import evaluation_service
-
-    return evaluation_service.load_evaluation()
-
-
 # Docker 单容器部署：前端 dist 由同一个 FastAPI 进程托管，避免额外 nginx。
 # 本地开发时 frontend/dist 可能不存在，此时根路径给出明确提示，不影响 /api。
 if FRONTEND_DIST_DIR.is_dir():

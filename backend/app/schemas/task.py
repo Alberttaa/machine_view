@@ -19,7 +19,7 @@ class CreateTaskRequest(BaseModel):
     """multipart/form-data 字段（图片字段名 images，不是 files）。"""
 
     scene_type: str = "auto"
-    enable_crop: bool = True
+    enable_crop: bool = False
     enable_preference: bool = True
     ranking_method: RankingMethod = "local_fusion"
     display_mode: str = "full"

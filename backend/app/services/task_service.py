@@ -135,7 +135,7 @@ def start_task(task_id: str, image_paths: list[str]) -> None:
             enable_preference = ranking_method == "aesthetic" and params.get("enable_preference", True)
             settings = {
                 "task_id": task_id,
-                "enable_crop": params.get("enable_crop", True),
+                "enable_crop": params.get("enable_crop", False),
                 "ranking_method": ranking_method,
                 "enable_preference": enable_preference,
             }

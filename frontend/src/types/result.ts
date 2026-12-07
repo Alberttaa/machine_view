@@ -59,27 +59,3 @@ export interface PreferenceSummary {
   manual_select_count: number
   records: FeedbackRecord[]
 }
-
-/** 模型评估 */
-export interface EvaluationMetric {
-  module: string
-  metric: string
-  value: string
-  status: 'measured' | 'pending'
-  note?: string
-}
-
-export interface EvaluationSeries {
-  name: string
-  x: string[]
-  values: number[]
-}
-
-export interface EvaluationData {
-  metrics: EvaluationMetric[]
-  ranking_series: EvaluationSeries[]
-  module_compare: { module: string; baseline: number; improved: number }[]
-  updated_at: string
-  /** 数据是否为真实实验测量结果 */
-  measured: boolean
-}

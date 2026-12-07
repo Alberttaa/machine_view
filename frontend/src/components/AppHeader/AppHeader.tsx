@@ -1,4 +1,4 @@
-import { BellOutlined, QuestionCircleOutlined, SettingOutlined, UserOutlined } from '@ant-design/icons'
+import { BellOutlined, QuestionCircleOutlined, UserOutlined } from '@ant-design/icons'
 import { Avatar, Badge, Divider, Dropdown, Tag, Tooltip } from 'antd'
 import { useNavigate } from 'react-router-dom'
 import { USE_MOCK } from '@/services/request'
@@ -45,10 +45,6 @@ export default function AppHeader({ title }: Props) {
         <Tooltip title="通知">
           <BellOutlined className="app-header-icon" />
         </Tooltip>
-        <Tooltip title="系统设置">
-          <SettingOutlined className="app-header-icon" onClick={() => navigate('/settings')} />
-        </Tooltip>
-
         <Dropdown
           menu={{
             items: [
