@@ -1,0 +1,60 @@
+{
+  "phototriage_history": [
+    {
+      "training_groups": 300,
+      "development_groups": 60,
+      "validation_groups": 195,
+      "training_pairs": 840,
+      "validation_pairs": 483,
+      "seed": 42,
+      "confidence_threshold": 0.01,
+      "validation_pairwise_accuracy": 0.6639004349708557,
+      "validation_laion_pairwise_accuracy": 0.6390041708946228,
+      "evaluation_scope": "Official validation, original images, no quality filtering; timing uses cached features.",
+      "group_hits": {
+        "aesthetic_only": 106,
+        "hybrid": 113
+      }
+    },
+    {
+      "training_groups": 1000,
+      "development_groups": 60,
+      "validation_groups": 195,
+      "training_pairs": 2579,
+      "validation_pairs": 483,
+      "seed": 42,
+      "confidence_threshold": 0.01,
+      "validation_pairwise_accuracy": 0.6846473217010498,
+      "validation_laion_pairwise_accuracy": 0.6390041708946228,
+      "evaluation_scope": "Official validation, original images, no quality filtering; timing uses cached features.",
+      "group_hits": {
+        "aesthetic_only": 106,
+        "hybrid": 114
+      }
+    }
+  ],
+  "testA": {
+    "commit": "729f3045ff4163aa1d6c5275e24f04b9f6fc647d",
+    "groups": 20,
+    "inputs": 119,
+    "seed": 42,
+    "hybrid_threshold": 0.01,
+    "gt": "GT.jpg included with other candidates. Hit compares source ID, including crops.",
+    "laion": "Selected output rescored by standard LAION, range 0-1",
+    "rank_s": "Warm ranking in seconds including hybrid config when used",
+    "total_s": "Preparation plus ranking, excluding post-hoc scoring",
+    "crop": "1 adds center square crop per source",
+    "edge_mean": "Maximum mean edge intensity among valid candidates",
+    "cpu": "i9-14900HX",
+    "ram_gib": 32,
+    "torch_threads": 6,
+    "windows_build": 26300,
+    "python": "3.12.14",
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "clip": "1.0 a1d0717",
+    "opencv": "5.1.0",
+    "numpy": "2.3.5",
+    "pillow": "13.0.0"
+  }
+}
