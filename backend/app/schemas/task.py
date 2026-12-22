@@ -36,6 +36,7 @@ class TaskStatus(BaseModel):
     processed_count: int = 0
     total_count: int = 0
     preference_triggered: bool = False
+    preference_reason: Optional[str] = None
     ranking_method: RankingMethod = "local_fusion"
     message: Optional[str] = None
     error: Optional[str] = None

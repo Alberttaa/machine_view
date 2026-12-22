@@ -47,6 +47,8 @@ def score_local_fusion(candidates, config=None):
         @lru_cache(maxsize=None)
         def predict(path):
             embeddings = model.encode([path], full_frame=True)
+            if settings.get("embedding_cache") is not None:
+                settings["embedding_cache"][path] = embeddings[0].numpy().copy()
             return {"overall": model.score_embeddings(embeddings).item()}
 
         settings["predict"] = predict

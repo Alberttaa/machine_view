@@ -201,7 +201,7 @@ export function buildResult(
         ? ['综合评分领先第二名 6.3 分', '构图与主体表现均衡', '画面噪点与曝光控制良好']
         : ['综合评分 89.1，位列第一', '构图更集中，留白比例更合理', '经偏好比较投票胜出'],
     candidates,
-    confidence: scenario === 'high' ? 0.86 : 0.42,
+    confidence: scenario === 'high' ? 0.086 : 0.042,
     preference_skipped: !preferenceTriggered
   }
 }

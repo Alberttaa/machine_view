@@ -5,7 +5,8 @@
 
 from typing import Literal, Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
+from .profiles import current_profile
 from pydantic import BaseModel
 
 from ..core.exceptions import ApiError
@@ -22,9 +23,11 @@ class FeedbackPayload(BaseModel):
 
 
 @router.post("/{task_id}/feedback")
-def submit_feedback(task_id: str, payload: FeedbackPayload):
-    """保存反馈；task 不存在返回 404。"""
-    if task_service.get_task(task_id) is None:
+def submit_feedback(task_id: str, payload: FeedbackPayload, profile_id: str = Depends(current_profile)):
+    task = task_service.get_task(task_id, profile_id)
+    if task is None:
         raise ApiError(404, f"任务不存在：{task_id}")
-    record = feedback_service.save(task_id, payload.model_dump())
-    return {"success": True, "feedback_id": record["feedback_id"], "saved": True}
+    raw = task_service.get_raw_result(task_id)
+    if task["status"] != "completed" or raw is None:
+        raise ApiError(409, "本次任务没有可供学习的选片结果。")
+    return feedback_service.save(profile_id, task_id, raw, payload.model_dump())

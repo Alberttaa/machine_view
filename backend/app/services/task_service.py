@@ -41,11 +41,12 @@ _STAGE_PROGRESS = {
 
 def create_task(image_count: int, params: dict[str, Any]) -> str:
     """建任务并返回 task_id。"""
-    task_id = f"task_{uuid.uuid4().hex[:8]}"
+    task_id = f"task_{uuid.uuid4().hex}"
     now = datetime.now().isoformat(timespec="seconds")
     with _LOCK:
         _TASKS[task_id] = {
             "task_id": task_id,
+            "profile_id": params.get("profile_id", "default"),
             "status": "pending",
             "progress": 5,
             "current_stage": STAGE_TEXTS["pending"],
@@ -62,13 +63,13 @@ def create_task(image_count: int, params: dict[str, Any]) -> str:
     return task_id
 
 
-def get_task(task_id: str) -> Optional[dict[str, Any]]:
+def get_task(task_id: str, profile_id: str = "default") -> Optional[dict[str, Any]]:
     """返回任务状态快照（不含内部 params / result）。"""
     with _LOCK:
         task = _TASKS.get(task_id)
-        if task is None:
+        if task is None or task["profile_id"] != profile_id:
             return None
-        return {k: v for k, v in task.items() if k not in ("params", "result", "raw")}
+        return {k: v for k, v in task.items() if k not in ("params", "result", "raw", "profile_id")}
 
 
 def _get_raw(task_id: str) -> Optional[dict[str, Any]]:
@@ -84,6 +85,8 @@ def _set_stage(task_id: str, stage: str) -> None:
             return
         target = _STAGE_PROGRESS.get(stage, task["progress"])
         task["status"] = stage
+        if stage == "preference":
+            task["preference_triggered"] = True
         task["progress"] = max(task["progress"], target)
         task["current_stage"] = STAGE_TEXTS.get(stage, stage)
         task["message"] = STAGE_TEXTS.get(stage, stage)
@@ -100,6 +103,7 @@ def _mark_done(task_id: str, result: dict[str, Any], raw: dict[str, Any] | None 
         task["current_stage"] = STAGE_TEXTS.get(status, "处理完成")
         task["message"] = result.get("message") or STAGE_TEXTS.get(status, "处理完成")
         task["preference_triggered"] = bool(result.get("preference_triggered"))
+        task["preference_reason"] = result.get("preference_reason")
         task["processed_count"] = task["total_count"]
         task["result"] = result
         task["raw"] = raw
@@ -132,7 +136,7 @@ def start_task(task_id: str, image_paths: list[str]) -> None:
     def worker():
         try:
             ranking_method = params.get("ranking_method", "local_fusion")
-            enable_preference = ranking_method == "aesthetic" and params.get("enable_preference", True)
+            enable_preference = params.get("enable_preference", True)
             settings = {
                 "task_id": task_id,
                 "enable_crop": params.get("enable_crop", False),
@@ -140,21 +144,26 @@ def start_task(task_id: str, image_paths: list[str]) -> None:
                 "enable_preference": enable_preference,
             }
             if enable_preference:
-                settings["user_preferences"] = feedback_service.load_all()
+                settings["personal_model"] = feedback_service.load_model(params.get("profile_id", "default"))
+                settings["embedding_cache"] = {}
 
-            # 训练好的偏好模型（B 提供）：权重存在时自动启用，返回 pairwise_predict
-            # 与权重自带的 confidence_threshold；缺失时按配置回退规则基线或明确失败。
-            if enable_preference and LEARNED_PREFERENCE:
+            def load_pairwise():
                 try:
-                    from algorithms.preference.pairwise_model import load_pairwise_config
+                    from algorithms.preference.pairwise_model import load_pairwise_predictor
 
-                    settings.update(load_pairwise_config(str(PAIRWISE_CHECKPOINT)))
+                    return load_pairwise_predictor(PAIRWISE_CHECKPOINT)
                 except (FileNotFoundError, ValueError) as error:
                     if LEARNED_PREFERENCE_REQUIRED:
                         raise ApiError(500, f"偏好模型权重不可用：{error}") from error
                     print(f"[warn] 偏好模型权重不可用，回退规则基线：{error}")
+                    return None
+
+            if enable_preference and LEARNED_PREFERENCE:
+                settings["pairwise_factory"] = load_pairwise
 
             raw = run_pipeline(image_paths, settings, progress=lambda stage: _set_stage(task_id, stage))
+            raw["enable_preference"] = enable_preference
+            raw["embedding_cache"] = settings.get("embedding_cache", {})
 
             # result_service 负责把 A/B 的原始结果转成前端结构
             from .result_service import build_result

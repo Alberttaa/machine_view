@@ -7,6 +7,7 @@ import {
 } from '@ant-design/icons'
 import {
   Alert,
+  App,
   Button,
   Card,
   Col,
@@ -23,14 +24,17 @@ import {
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import FeedbackPanel from '@/components/FeedbackPanel'
+import { currentProfile } from '@/services/profiles'
 import ImageCard from '@/components/ImageCard'
 import ImagePreview from '@/components/ImagePreview'
+import PreferenceDecision from '@/components/PreferenceDecision'
 import ScorePanel from '@/components/ScorePanel'
 import { useTaskStore } from '@/stores/taskStore'
 import type { FeedbackType } from '@/types/task'
 import { CANDIDATE_TYPE_TEXT, formatScore } from '@/utils/format'
 
 export default function Result() {
+  const { message } = App.useApp()
   const { taskId } = useParams()
   const navigate = useNavigate()
   const taskIdInStore = useTaskStore((s) => s.taskId)
@@ -125,6 +129,8 @@ export default function Result() {
     setSubmitting(true)
     try {
       await submitFeedback(type, reason)
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '保存失败，请重试')
     } finally {
       setSubmitting(false)
     }
@@ -197,6 +203,7 @@ export default function Result() {
   }
 
   const visibleCandidates = showAll ? passed : passed.slice(0, 1)
+  const canLearn = passed.length > 1 && result.preference_reason !== 'disabled'
 
   return (
     <div className="page">
@@ -314,19 +321,21 @@ export default function Result() {
             <ScorePanel scores={best.aesthetic_scores} fusion={best.fusion_scores} />
           </Card>
 
-          {!best.fusion_scores && <Card title="置信度与决策">
+          {result.preference_reason && <Card title="偏好与排序">
             <Space direction="vertical" size={8} style={{ width: '100%', fontSize: 12.5 }}>
-              <div>
-                置信度：<b>{result.confidence?.toFixed(2) ?? '—'}</b>
-              </div>
-              <div>
-                偏好比较环节：
-                {result.preference_skipped ? (
-                  <Tag color="default">已跳过</Tag>
-                ) : (
-                  <Tag color="geekblue">已执行</Tag>
-                )}
-              </div>
+              {result.preference_source === 'personal' && (
+                <div>
+                  <Tag color="blue">个人模型 · {result.personal_sample_count} 组</Tag>
+                  基础分 {formatScore(best.base_score ?? undefined)}　
+                  偏好调整 {(best.personal_adjustment ?? 0) > 0 ? '+' : ''}{formatScore(best.personal_adjustment ?? undefined)}
+                </div>
+              )}
+              {result.preference_source === 'pairwise' && <Tag color="cyan">通用成对偏好模型</Tag>}
+              {result.preference_source === 'rules' && <Tag>通用规则比较</Tag>}
+              {result.confidence != null && ['small_score_gap', 'sufficient_margin'].includes(result.preference_reason) && (
+                <div>Top1 与 Top2 分差 <b>{result.confidence.toFixed(3)}</b></div>
+              )}
+              <PreferenceDecision reason={result.preference_reason} />
             </Space>
           </Card>}
         </Space>
@@ -342,7 +351,7 @@ export default function Result() {
             </Button>
           ) : (
             <span className="muted" style={{ fontSize: 12 }}>
-              当前展示完整排序
+              {canLearn ? '点选喜欢的照片，在下方确认' : '当前展示完整排序'}
             </span>
           )
         }
@@ -354,7 +363,7 @@ export default function Result() {
                 candidate={c}
                 best={c.candidate_id === result.best_candidate_id}
                 selected={c.candidate_id === selectedId}
-                clickable
+                clickable={canLearn && !submitting}
                 onClick={() => selectCandidate(c.candidate_id)}
                 onDetail={() => navigate(`/candidate/${result.task_id}/${c.candidate_id}`)}
               />
@@ -391,11 +400,10 @@ export default function Result() {
 
       {renderSkipped()}
 
-      <Card className="section-gap" title="你的选择">
+      {canLearn ? <Card className="section-gap" title={`你的选择 · ${currentProfile.name}`}>
         <Row gutter={20}>
           <Col xs={24} md={10}>
             <FeedbackPanel
-              taskId={result.task_id}
               recommendedId={result.best_candidate_id}
               selectedId={selectedId}
               submitted={feedbackSubmitted}
@@ -406,12 +414,8 @@ export default function Result() {
           </Col>
           <Col xs={24} md={14}>
             <div className="muted" style={{ fontSize: 12, lineHeight: 1.9 }}>
-              操作说明：
-              <div>
-                · 在上方候选照片中点击任意一张，即可把它设为你的最终选择（当前选择会有蓝色边框与勾选标识）。
-              </div>
-              <div>· 若与系统推荐一致，提交类型为「接受推荐」；不一致时可选择「更换推荐」或「手动指定」。</div>
-              <div>· 前端只负责提交反馈，偏好记忆库的更新由后端完成。</div>
+              <div>点选你最喜欢的照片并确认。个人模型会比较它与同组其他照片的差异，下次选片时参考这些特征。</div>
+              <div>每个任务只记录一次选择。改选后再次确认，会替换这组的旧选择。</div>
             </div>
             {!feedbackSubmitted && selectedId && selectedId !== result.best_candidate_id && (
               <Alert
@@ -419,7 +423,6 @@ export default function Result() {
                 type="info"
                 showIcon
                 message={`当前选择已改为 ${selectedId}`}
-                description="确认无误后点击左侧「确认更换并提交」，该样本会作为偏好反馈记录。"
                 action={
                   <Button
                     size="small"
@@ -432,7 +435,10 @@ export default function Result() {
             )}
           </Col>
         </Row>
-      </Card>
+      </Card> : <Alert className="section-gap" showIcon type="info"
+        message={result.preference_reason === 'disabled'
+          ? '本次已关闭个性化偏好，不会学习或保存选择。'
+          : '仅一张照片通过筛查，没有可供学习的对比样本。'} />}
 
       <Modal
         open={!!sourcePreview}

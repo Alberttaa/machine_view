@@ -16,6 +16,11 @@ const instance = axios.create({
   timeout: 30_000
 })
 
+// Bind each tab to its own profile. No preference data in browser storage.
+export function bindProfile(id: string) {
+  instance.defaults.headers.common['X-Profile-Id'] = id
+}
+
 instance.interceptors.response.use(
   (res) => res,
   (error) => {

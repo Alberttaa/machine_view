@@ -36,6 +36,9 @@ const tasks = new Map<string, MockTask>()
 const wait = (ms = 90) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const preferTriggered = (t: MockTask) => t.enable_preference && t.scenario === 'normal'
+const preferenceReason = (t: MockTask) => !t.enable_preference ? 'disabled'
+  : t.scenario === 'all_poor' ? 'no_candidates'
+  : preferTriggered(t) ? 'small_score_gap' : 'sufficient_margin'
 
 export function createMockTask(params: CreateTaskParams & { photo_count: number }) {
   const taskId = `task_${String(Date.now()).slice(-6)}`
@@ -72,7 +75,9 @@ function taskStatus(task: MockTask): TaskStatusPayload {
     current_stage: step.stage,
     processed_count: step.status === 'pending' ? 0 : processed,
     total_count: task.photo_count,
-    preference_triggered: preferTriggered(task),
+    preference_triggered: ['preference', 'explaining', 'completed'].includes(step.status) && preferTriggered(task),
+    preference_reason: ['preference', 'explaining', 'completed', 'all_poor'].includes(step.status)
+      ? preferenceReason(task) : undefined,
     message: step.status === 'completed' ? '任务处理完成' : step.stage,
     error:
       step.status === 'failed'
@@ -189,7 +194,8 @@ export async function mockDispatch<T>(method: string, url: string, body?: unknow
     const task = tasks.get(taskId)
     // 历史任务或刷新页面后内存中已无任务，返回一份默认完成结果，保证结果页可直接打开
     const result: SelectionResult = task
-      ? buildResult(taskId, task.scenario, task.enable_crop, preferTriggered(task))
+      ? { ...buildResult(taskId, task.scenario, task.enable_crop, preferTriggered(task)),
+          preference_reason: preferenceReason(task) }
       : buildResult(taskId, 'normal', false, true)
     return result as T
   }

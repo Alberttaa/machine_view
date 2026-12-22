@@ -1,5 +1,5 @@
 import type { CandidateInfo } from './image'
-import type { FeedbackType, TaskStatus } from './task'
+import type { FeedbackType, PreferenceReason, TaskStatus } from './task'
 
 /** 选片结果（对应设计文档 6.2 接口三） */
 export interface SelectionResult {
@@ -24,6 +24,10 @@ export interface SelectionResult {
   confidence?: number | null
   /** 是否跳过了偏好比较环节 */
   preference_skipped?: boolean
+  preference_reason?: PreferenceReason | null
+  preference_source?: 'personal' | 'pairwise' | 'rules' | null
+  personal_sample_count?: number
+  saved_selection?: string | null
 }
 
 /** 历史任务列表项 */
@@ -53,6 +57,7 @@ export interface FeedbackRecord {
 
 /** 我的偏好页统计 */
 export interface PreferenceSummary {
+  storage_path?: string
   sample_count: number
   accept_count: number
   override_count: number

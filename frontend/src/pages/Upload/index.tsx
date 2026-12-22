@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import ImageUploader from '@/components/ImageUploader'
 import { USE_MOCK } from '@/services/request'
+import { currentProfile } from '@/services/profiles'
 import { useTaskStore } from '@/stores/taskStore'
 import type { DemoScenario, DisplayMode, SceneType } from '@/types/task'
 import { MIN_PHOTOS } from '@/utils/image'
@@ -26,7 +27,6 @@ export default function Upload() {
   const [loadingSample, setLoadingSample] = useState(false)
 
   const enoughPhotos = photos.length >= MIN_PHOTOS
-  const usesFusion = !USE_MOCK && params.ranking_method === 'local_fusion'
 
   const handleSubmit = async () => {
     if (!enoughPhotos) {
@@ -165,8 +165,8 @@ export default function Upload() {
                     value={params.ranking_method}
                     onChange={(value) => updateParams({ ranking_method: value })}
                     options={[
-                      { value: 'local_fusion', label: '局部特征融合' },
-                      { value: 'aesthetic', label: '美学评分' }
+                      { value: 'aesthetic', label: '基础美学' },
+                      { value: 'local_fusion', label: '局部特征融合' }
                     ]}
                   />
                 </div>
@@ -174,22 +174,21 @@ export default function Upload() {
               </>
             )}
 
-            {!usesFusion && (
-              <>
-                <div className="config-row">
-                  <div>
-                    <div className="config-label">个性化偏好</div>
-                    <div className="config-desc">在排序中参考历史偏好样本</div>
-                  </div>
-                  <Switch
-                    size="small"
-                    checked={params.enable_preference}
-                    onChange={(v) => updateParams({ enable_preference: v })}
-                  />
-                </div>
-                <Divider style={{ margin: '12px 0' }} />
-              </>
-            )}
+            <div className="config-row">
+              <div>
+                <div className="config-label">个性化偏好</div>
+                <div className="config-desc">{params.enable_preference
+                  ? '参考已确认的选择，选片后可继续学习'
+                  : '本次不使用偏好，也不记录选择'}</div>
+              </div>
+              <Switch
+                aria-label="个性化偏好"
+                size="small"
+                checked={params.enable_preference}
+                onChange={(v) => updateParams({ enable_preference: v })}
+              />
+            </div>
+            <Divider style={{ margin: '12px 0' }} />
 
             <div className="config-row">
               <div>
@@ -259,11 +258,11 @@ export default function Upload() {
             style={{ marginTop: 12 }}
             type="info"
             showIcon
-            message="关于演示数据" 
+            message={USE_MOCK ? '关于演示数据' : `当前档案 · ${currentProfile.name}`}
             description={
               USE_MOCK
                 ? '当前为演示数据模式（VITE_USE_MOCK=true），分数与推荐理由均由前端 Mock 提供，接入算法后自动改用后端返回值。'
-                : '已接入真实后端接口，页面展示的分数与理由均来自算法服务。'
+                : '在结果页点选你更喜欢的照片并确认，下一组选片就能参考这次选择。多人共用时，可在右上角切换或新建档案。'
             }
           />
         </Col>

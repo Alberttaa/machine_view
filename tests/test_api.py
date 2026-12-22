@@ -63,5 +63,5 @@ def test_create_task_and_results_contract(tmp_path, monkeypatch):
             "reason": "测试反馈",
         },
     )
-    assert feedback.status_code == 200, feedback.text
-    assert feedback.json()["success"] is True
+    # An unfinished task has no validated candidates to train on.
+    assert feedback.status_code == 409, feedback.text

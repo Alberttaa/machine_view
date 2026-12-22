@@ -31,6 +31,13 @@ def evaluate_confidence(scored_candidates, config=None):
 
     winner, runner_up = nlargest(2, scored_candidates, key=itemgetter("total_score"))
     score_gap = winner["total_score"] - runner_up["total_score"]
+    if config.get("score_gap_only"):
+        confident = _meets_threshold(score_gap, threshold)
+        return {
+            "confidence": score_gap,
+            "is_confident": confident,
+            "reason": "sufficient_margin" if confident else "small_score_gap",
+        }
 
     winner_scores = winner.get("aesthetic_scores", {})
     runner_up_scores = runner_up.get("aesthetic_scores", {})

@@ -1,9 +1,10 @@
 import { Steps, Tag } from 'antd'
-import type { TaskStatus } from '@/types/task'
+import PreferenceDecision from '@/components/PreferenceDecision'
+import type { PreferenceReason, TaskStatus } from '@/types/task'
 
 interface Props {
   status?: TaskStatus
-  preferenceTriggered: boolean
+  preferenceReason?: PreferenceReason | null
   enableCrop: boolean
   usesFusion: boolean
 }
@@ -14,7 +15,7 @@ const STEPS: Array<{ key: TaskStatus; title: string; desc: string }> = [
   { key: 'quality', title: '图片质量筛查', desc: '曝光 / 模糊 / 重复检测' },
   { key: 'scoring', title: '美学评分', desc: '候选打分与初步排序' },
   { key: 'confidence', title: '置信度评估', desc: '判断排序是否可靠' },
-  { key: 'preference', title: '偏好比较', desc: '条件执行：低置信度时触发' },
+  { key: 'preference', title: '偏好比较', desc: '参考个人选择记录，首次使用时按分差判断' },
   { key: 'explaining', title: '结果解释', desc: '生成推荐理由' }
 ]
 
@@ -32,18 +33,12 @@ const STATUS_INDEX: Record<TaskStatus, number> = {
   failed: 6
 }
 
-export default function ProcessStepper({ status, preferenceTriggered, enableCrop, usesFusion }: Props) {
+export default function ProcessStepper({ status, preferenceReason, enableCrop, usesFusion }: Props) {
   const current = status ? STATUS_INDEX[status] : -1
   const isError = status === 'failed' || status === 'all_poor'
-  const aborted = isError
-
   const items = STEPS.map((step, index) => {
-    const skipped =
-      (step.key === 'cropping' && !enableCrop) ||
-      (step.key === 'confidence' && usesFusion) ||
-      (step.key === 'preference' && !preferenceTriggered)
-
-    const stepStatus = skipped
+    const cropDisabled = step.key === 'cropping' && !enableCrop
+    const stepStatus = cropDisabled
       ? 'finish'
       : index < current || status === 'completed'
         ? 'finish'
@@ -57,22 +52,18 @@ export default function ProcessStepper({ status, preferenceTriggered, enableCrop
       title: (
         <span style={{ fontSize: 13 }}>
           {usesFusion && step.key === 'scoring' ? '局部特征融合评分' : step.title}
-          {skipped && (
+          {cropDisabled && (
             <Tag style={{ marginInlineStart: 6, fontSize: 11 }} color="default">
-              {step.key === 'cropping' ? '未启用' : '已跳过'}
+              未启用
             </Tag>
           )}
         </span>
       ),
-      description: (
+      description: step.key === 'preference' && preferenceReason ? (
+        <PreferenceDecision reason={preferenceReason} active={status === 'preference'} />
+      ) : (
         <span style={{ fontSize: 11.5, color: '#8a919c' }}>
-          {usesFusion && skipped && (step.key === 'preference' || step.key === 'confidence')
-            ? '局部特征融合直接按综合评分排序'
-            : skipped && step.key === 'preference'
-            ? aborted
-              ? '任务提前结束，未进入偏好比较'
-              : '未进入偏好比较'
-            : step.desc}
+          {step.desc}
         </span>
       ),
       status: stepStatus as 'finish' | 'process' | 'wait' | 'error'

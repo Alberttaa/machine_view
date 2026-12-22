@@ -6,7 +6,6 @@ import type { FeedbackType } from '@/types/task'
 import { FEEDBACK_REASONS } from '@/utils/format'
 
 interface Props {
-  taskId: string
   recommendedId: string | null
   selectedId: string | null
   submitted: boolean
@@ -16,7 +15,6 @@ interface Props {
 }
 
 export default function FeedbackPanel({
-  taskId,
   recommendedId,
   selectedId,
   submitted,
@@ -36,11 +34,11 @@ export default function FeedbackPanel({
           type="success"
           showIcon
           icon={<CheckCircleOutlined />}
-          message="反馈已提交"
+          message="个人模型已更新"
           description={
             <div style={{ fontSize: 12.5, lineHeight: 1.8 }}>
               已记录：系统推荐 <b>{recommendedId ?? '—'}</b> · 你的选择 <b>{selectedId ?? '—'}</b>
-              。反馈将作为偏好样本保存到后端，用于后续个性化排序。
+              。下次开启个性化偏好时生效。
               <div style={{ marginTop: 6 }}>
                 <Link to="/preferences">
                   <LinkOutlined /> 查看我的偏好记录
@@ -95,7 +93,7 @@ export default function FeedbackPanel({
         <Space wrap>
           {isRecommended ? (
             <Button type="primary" loading={submitting} onClick={() => onSubmit('accept')}>
-              接受推荐
+              喜欢这张，确认学习
             </Button>
           ) : (
             <>
@@ -104,7 +102,7 @@ export default function FeedbackPanel({
                 loading={submitting}
                 onClick={() => onSubmit(overrideType, reason)}
               >
-                {overrideType === 'override' ? '确认更换并提交' : '确认指定并提交'}
+                确认选择并学习
               </Button>
               <Button onClick={onRestore}>恢复系统推荐</Button>
             </>
@@ -112,7 +110,7 @@ export default function FeedbackPanel({
         </Space>
 
         <div className="muted" style={{ fontSize: 11.5, lineHeight: 1.7 }}>
-          提交内容：task_id={taskId}、系统推荐 id、最终选择 id、反馈类型{reason ? '、反馈原因' : ''}
+          只有确认后才会更新个人模型。选择原因仅供回顾。
         </div>
       </Space>
     </div>

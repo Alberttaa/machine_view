@@ -7,10 +7,8 @@
 数据文件映射说明：
 - backend / algorithms：Python 模块，靠 hiddenimports 一并收集。
 - frontend/dist：前端构建产物，映射到 _MEIPASS/frontend/dist，由启动器设置 SPS_FRONTEND_DIST。
-- models/checkpoints：权重同时放两处：
-    1) _MEIPASS/models/checkpoints  —— 供 SPS_CHECKPOINT_DIR 使用；
-    2) _MEIPASS/algorithms/models/checkpoints —— 供 model_loader.py 的 DEFAULT_CHECKPOINT_DIR
-       （parents[2] 为 algorithms/）在算法内部未读环境变量时兜底。
+- models/checkpoints：内置共享视觉模型、美学模型和通用成对偏好模型。
+- 个人模型存放在 exe 同级 models/preferences，不打入安装包。
 - 不打入无关权重 .download 副本。
 
 注意：onefile 首次启动会解压到临时目录，含 torch 的包体较大，启动约需数秒。
@@ -29,11 +27,11 @@ datas += [
     (str(ROOT.parent / "frontend" / "dist"), "frontend/dist"),
 ]
 ckpt = ROOT.parent / "models" / "checkpoints"
-for name in ("ViT-B-32.pt", "sa_0_4_vit_b_32_linear.pth"):
+for name in ("ViT-B-32.pt", "sa_0_4_vit_b_32_linear.pth", "phototriage_pairwise.json"):
     src = ckpt / name
-    if src.is_file():
-        datas.append((str(src), "models/checkpoints"))
-        datas.append((str(src), "algorithms/models/checkpoints"))
+    if not src.is_file():
+        raise FileNotFoundError(src)
+    datas.append((str(src), "models/checkpoints"))
 
 hiddenimports = []
 for module in ("backend", "algorithms", "uvicorn", "clip", "torch", "torchvision", "ftfy"):
@@ -60,7 +58,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name="智能选片系统",
+    name="智能选片系统-个人偏好版",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

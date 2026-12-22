@@ -5,7 +5,11 @@
 best_image_id 来自 B 的 source_image_id 映射，而不是前端写死。
 """
 
+from pathlib import Path
+from unittest.mock import Mock
+
 import numpy as np
+import pytest
 from PIL import Image
 
 from backend.app.services.result_service import build_result
@@ -70,9 +74,11 @@ def test_local_fusion_scores_reach_the_frontend_payload(tmp_path, monkeypatch):
     result = build_result("test_fusion", raw)
 
     assert result["status"] == "completed"
-    assert result["confidence"] is None
+    assert result["confidence"] >= 0.05
     assert result["preference_skipped"] is True
-    assert "confidence" not in stages
+    assert result["preference_reason"] == "sufficient_margin"
+    assert "confidence" in stages
+    assert "preference" not in stages
     ranked = [candidate for candidate in result["candidates"] if candidate["rank"]]
     assert len(ranked) == 4
     assert ranked[0]["source_image_id"] == result["best_image_id"]
@@ -83,3 +89,39 @@ def test_local_fusion_scores_reach_the_frontend_payload(tmp_path, monkeypatch):
                       + 0.3 * features["normalized_sharpness"]
                       + 0.2 * features["normalized_contrast"])
         assert candidate["total_score"] == base_score * features["exposure_multiplier"]
+
+
+@pytest.mark.parametrize(("runner_up", "reason"), [
+    (0.751, "small_score_gap"),
+    (0.750, "sufficient_margin"),
+    (0.749, "sufficient_margin"),
+])
+def test_preference_routing_uses_gap_before_loading_model(tmp_path, monkeypatch, runner_up, reason):
+    from backend.app.services import selection_service
+
+    monkeypatch.setattr(selection_service, "CANDIDATE_DIR", tmp_path / "candidates")
+    for index in (1, 2):
+        _make_noisy_image(tmp_path / f"photo_{index}.png", shift=0, seed=index)
+
+    scores = {
+        "photo_1": {"overall": 0.8, "composition": 0.2},
+        "photo_2": {"overall": runner_up, "composition": 0.9},
+    }
+    stages = []
+    predict_pair = Mock(side_effect=lambda *_: -1.0 if stages[-1] == "preference" else pytest.fail("stage not published"))
+    factory = Mock(return_value=predict_pair)
+    raw = run_pipeline(sorted(tmp_path.glob("*.png")), {
+        "predict": lambda path: scores[Path(path).stem],
+        "pairwise_factory": factory,
+        "confidence_threshold": 0.01,
+    }, stages.append)
+
+    result = build_result("test_routing", raw)
+    assert result["preference_reason"] == reason
+    if reason == "small_score_gap":
+        factory.assert_called_once()
+        predict_pair.assert_called_once()
+        assert result["best_image_id"] == "photo_2"
+    else:
+        factory.assert_not_called()
+        assert result["best_image_id"] == "photo_1"

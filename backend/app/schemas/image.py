@@ -36,6 +36,8 @@ class CandidateInfo(BaseModel):
     aesthetic_scores: Optional[dict[str, float]] = None
     fusion_scores: Optional[dict[str, float]] = None
     total_score: Optional[float] = None
+    base_score: Optional[float] = None
+    personal_adjustment: Optional[float] = None
     rank: Optional[int] = None
     in_preference: Optional[bool] = None
 

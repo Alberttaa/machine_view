@@ -123,13 +123,16 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     if (!taskId) return
     try {
       const result = await getTaskResults(taskId)
-      set({ result, selectedId: result.best_candidate_id })
+      set({ result, selectedId: result.saved_selection ?? result.best_candidate_id,
+        feedbackSubmitted: !!result.saved_selection })
     } catch (e) {
       set({ error: e instanceof Error ? e.message : '结果获取失败' })
     }
   },
 
-  selectCandidate: (candidateId) => set({ selectedId: candidateId, feedbackSubmitted: false }),
+  selectCandidate: (candidateId) => set({
+    selectedId: candidateId, feedbackSubmitted: candidateId === get().result?.saved_selection
+  }),
 
   submitFeedback: async (type, reason) => {
     const { taskId, result, selectedId } = get()
@@ -140,7 +143,9 @@ export const useTaskStore = create<TaskState>((set, get) => ({
       feedback_type: type,
       reason
     })
-    set({ feedbackSubmitted: true })
+    if (get().taskId === taskId) {
+      set({ feedbackSubmitted: get().selectedId === selectedId, result: { ...result, saved_selection: selectedId } })
+    }
   },
 
   reset: () =>

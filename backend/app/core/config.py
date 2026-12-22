@@ -30,8 +30,9 @@ MAX_FILE_SIZE_MB = int(os.getenv("SPS_MAX_FILE_MB", "20"))
 MIN_IMAGE_COUNT = 1
 MAX_IMAGE_COUNT = 30
 
-# 反馈落盘文件
-FEEDBACK_FILE = OUTPUT_DIR / "feedback.json"
+# 和模型一起存放，避免写到用户目录或 PyInstaller 的临时解压目录。
+PREFERENCE_DIR = Path(os.getenv("SPS_PREFERENCE_DIR", ROOT_DIR / "models" / "preferences"))
+PREFERENCE_DB = PREFERENCE_DIR / "personal_models.sqlite3"
 
 # 前端轮询的任务状态机阶段文案（与前端 ProcessStepper 对齐）
 STAGE_TEXTS = {

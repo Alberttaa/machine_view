@@ -36,4 +36,7 @@ class SelectionResult(BaseModel):
     confidence: Optional[float] = None
     preference_skipped: Optional[bool] = None
     preference_triggered: Optional[bool] = None
+    preference_reason: Optional[str] = None
+    preference_source: Optional[str] = None
+    personal_sample_count: int = 0
     processing_time: Optional[float] = None

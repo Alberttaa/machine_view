@@ -15,6 +15,8 @@
 
 from typing import Any, Callable, Optional
 
+from algorithms.confidence.evaluator import DEFAULT_CONFIDENCE_THRESHOLD
+
 from ..core.config import CANDIDATE_DIR
 from ..core.exceptions import ApiError
 
@@ -44,7 +46,7 @@ def run_pipeline(
     config 由前端参数映射而来：
       enable_crop       -> A 的 smart_crop
       ranking_method    -> 局部特征融合或旧版美学评分
-      enable_preference -> 旧版美学评分是否启用置信度与偏好比较
+      enable_preference -> 有个人模型时调整全部合格候选，否则按分差触发通用比较
       user_preferences  -> B 的 user_preferences（反馈记录列表）
       predict           -> B 的可注入评分函数（可选，测试/无权重时使用）
       task_id           -> B 用于筛选反馈记录
@@ -72,22 +74,30 @@ def run_pipeline(
     # ---- B：美学评分 + 置信度 + 条件偏好比较 ----
     if progress:
         progress("scoring")
+    enable_preference = bool(settings.get("enable_preference", True))
     if settings.get("ranking_method") == "local_fusion":
         mode = "local_fusion"
     else:
-        mode = "hybrid" if settings.get("enable_preference", True) else "aesthetic_only"
-    b_config: dict[str, Any] = {"selection_mode": mode, "task_id": task_id}
+        mode = "hybrid" if enable_preference else "aesthetic_only"
+    b_config: dict[str, Any] = {
+        "selection_mode": mode,
+        "task_id": task_id,
+        "enable_preference": enable_preference,
+        "confidence_threshold": DEFAULT_CONFIDENCE_THRESHOLD,
+        "score_gap_only": True,
+        "on_stage": progress,
+    }
     if "predict" in settings and settings["predict"] is not None:
         b_config["predict"] = settings["predict"]
     if "pairwise_predict" in settings and settings["pairwise_predict"] is not None:
         b_config["pairwise_predict"] = settings["pairwise_predict"]
-    if "confidence_threshold" in settings:
-        b_config["confidence_threshold"] = settings["confidence_threshold"]
+    if "pairwise_factory" in settings:
+        b_config["pairwise_factory"] = settings["pairwise_factory"]
+    if enable_preference:
+        b_config["personal_model"] = settings.get("personal_model")
+        b_config["embedding_cache"] = settings.get("embedding_cache", {})
     if "top_k" in settings:
         b_config["top_k"] = settings["top_k"]
-
-    if mode == "hybrid" and progress:
-        progress("confidence")
 
     selection = run_selection(
         prepared["candidates"],
@@ -95,8 +105,6 @@ def run_pipeline(
         settings.get("user_preferences"),
         b_config,
     )
-    if selection.get("preference_triggered") and progress:
-        progress("preference")
     if progress:
         progress("explaining")
 

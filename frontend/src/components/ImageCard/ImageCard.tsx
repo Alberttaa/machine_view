@@ -78,6 +78,11 @@ export default function ImageCard({
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
           {best && <Tag color="blue" style={{ margin: 0 }}>系统推荐</Tag>}
           {selected && !best && <Tag color="geekblue" style={{ margin: 0 }}>我的选择</Tag>}
+          {candidate.personal_adjustment != null && (
+            <Tag style={{ margin: 0 }} color={candidate.personal_adjustment > 0 ? 'green' : 'default'}>
+              偏好 {candidate.personal_adjustment > 0 ? '+' : ''}{formatScore(candidate.personal_adjustment)}
+            </Tag>
+          )}
           {rejected ? (
             <Tag color="error" style={{ margin: 0 }}>已筛除</Tag>
           ) : (

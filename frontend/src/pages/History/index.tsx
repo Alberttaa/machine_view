@@ -124,15 +124,14 @@ export default function History() {
     <div className="page">
       <div className="page-head">
         <h1 className="page-title">历史任务</h1>
-        <p className="page-sub">查看过去的选片任务及其结果（数据来自 /api/history）</p>
+        <p className="page-sub">当前档案在本次启动后创建的选片任务</p>
       </div>
 
       <Alert
         style={{ marginBottom: 16 }}
         type="info"
         showIcon
-        message="历史任务属于 P1 功能"
-        description="当前列表为演示数据。接入后端后由 GET /api/history 返回，删除与重新执行需要后端提供对应接口。"
+        message="程序重启后任务列表会清空，已确认的选择仍保存在「我的偏好」中。"
       />
 
       <Card>

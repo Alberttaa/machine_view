@@ -23,6 +23,7 @@ export interface TaskInfo {
   total_count: number
   /** 是否触发了偏好比较（条件执行模块） */
   preference_triggered: boolean
+  preference_reason?: PreferenceReason | null
   ranking_method?: RankingMethod
 }
 
@@ -44,6 +45,7 @@ export interface CreateTaskParams {
 
 export type SceneType = 'auto' | 'portrait' | 'landscape' | 'other'
 export type RankingMethod = 'local_fusion' | 'aesthetic'
+export type PreferenceReason = 'personal_history' | 'small_score_gap' | 'sufficient_margin' | 'single_candidate' | 'no_candidates' | 'disabled'
 
 export type DisplayMode = 'full' | 'best_only'
 

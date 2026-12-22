@@ -18,3 +18,7 @@ export function submitFeedback(
 export function getPreferences(): Promise<PreferenceSummary> {
   return request<PreferenceSummary>({ method: 'get', url: '/preferences' })
 }
+
+export function resetPreferences() {
+  return request({ method: 'delete', url: '/preferences' })
+}

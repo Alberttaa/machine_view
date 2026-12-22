@@ -25,7 +25,7 @@ def _base_dir() -> Path:
 
 
 def _writable_dir() -> Path:
-    """上传/候选/反馈等运行产物写到 exe 旁边，不写只读的临时解压目录。"""
+    """上传和候选照片写到 exe 旁边。"""
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve().parent / "storage"
     return _base_dir() / "storage"
@@ -42,20 +42,22 @@ def main() -> None:
     os.environ["SPS_FRONTEND_DIST"] = str(base / "frontend" / "dist")
     os.environ["SPS_CHECKPOINT_DIR"] = str(base / "models" / "checkpoints")
     os.environ["SPS_STORAGE_DIR"] = str(writable)
-    # 训练型偏好权重不在交付包内，明确按规则基线运行，避免任务失败。
-    os.environ.setdefault("SPS_LEARNED_PREFERENCE", "0")
+    os.environ["SPS_PREFERENCE_DIR"] = str(writable.parent / "models" / "preferences")
+    # 无历史的档案可使用随包的通用成对模型。个人模型只在用户确认选择后更新。
+    os.environ.setdefault("SPS_LEARNED_PREFERENCE", "auto")
 
     import uvicorn
 
     host = "127.0.0.1"
-    port = 8000
+    port = int(os.environ.get("SPS_PORT", "8000"))
     url = f"http://{host}:{port}/"
 
     def open_browser() -> None:
         time.sleep(2.0)
         webbrowser.open(url)
 
-    threading.Thread(target=open_browser, daemon=True).start()
+    if os.environ.get("SPS_NO_BROWSER") != "1":
+        threading.Thread(target=open_browser, daemon=True).start()
     print(f"\n  智能选片系统已启动：{url}\n  关闭此窗口即停止服务。\n", flush=True)
     uvicorn.run("backend.app.main:app", host=host, port=port, log_level="warning")
 

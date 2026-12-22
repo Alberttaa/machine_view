@@ -48,9 +48,9 @@ export default function AppSidebar() {
       />
 
       <div className="app-sidebar-foot">
-        <div className="app-sidebar-foot-title">当前阶段</div>
+        <div className="app-sidebar-foot-title">个人偏好版</div>
         <div className="app-sidebar-foot-text">
-          P0 基础选片流程 · P1 偏好与历史
+          照片与个人模型均保存在本机
         </div>
       </div>
     </div>

@@ -1,8 +1,12 @@
 import { CheckCircleOutlined, HeartOutlined, SwapOutlined, TrophyOutlined } from '@ant-design/icons'
-import { Alert, Card, Col, Empty, Row, Statistic, Table, Tag } from 'antd'
+import { Alert, App, Button, Card, Col, Empty, Popconfirm, Row, Statistic, Table, Tag } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { useEffect } from 'react'
 import { useUserStore } from '@/stores/userStore'
+import { useTaskStore } from '@/stores/taskStore'
+import { resetPreferences } from '@/services/feedback'
+import { currentProfile } from '@/services/profiles'
+import { USE_MOCK } from '@/services/request'
 import type { FeedbackRecord } from '@/types/result'
 import { FEEDBACK_TEXT } from '@/utils/format'
 
@@ -14,6 +18,18 @@ const TYPE_COLOR: Record<string, string> = {
 
 export default function Preferences() {
   const { preferences, loading, error, loadPreferences } = useUserStore()
+  const { message } = App.useApp()
+
+  const reset = async () => {
+    try {
+      await resetPreferences()
+      useTaskStore.setState({ result: null, feedbackSubmitted: false, selectedId: null })
+      await loadPreferences()
+      message.success('当前档案已重置')
+    } catch (e) {
+      message.error(e instanceof Error ? e.message : '重置失败')
+    }
+  }
 
   useEffect(() => {
     void loadPreferences()
@@ -27,7 +43,7 @@ export default function Preferences() {
         <div>
           <div style={{ fontSize: 13 }}>{value}</div>
           <div className="muted mono" style={{ fontSize: 11.5 }}>
-            {record.task_id}
+            {record.task_id.slice(-8)}
           </div>
         </div>
       )
@@ -63,15 +79,26 @@ export default function Preferences() {
     <div className="page">
       <div className="page-head">
         <h1 className="page-title">我的偏好</h1>
-        <p className="page-sub">系统从你的历史反馈中积累的偏好样本，用于个性化选片</p>
+        <p className="page-sub">当前档案 · {currentProfile.name}　每组仅保留最后确认的选择。</p>
       </div>
 
       <Alert
         style={{ marginBottom: 16 }}
-        type="warning"
+        type={error ? 'error' : stats.sample_count ? 'success' : 'info'}
         showIcon
-        message="偏好结论需由后端计算"
-        description="页面只展示真实的反馈记录与样本数量。偏好模型给出的倾向性结论（如「更偏好高饱和色彩」）需要后端统计支持，当前不展示推测结果。"
+        message={error ?? (USE_MOCK ? '演示数据' : stats.sample_count
+          ? `个人模型已学习 ${stats.sample_count} 组选择`
+          : '还没有确认过选择')}
+        description={!USE_MOCK && !error && (
+          <div>
+            <div>{stats.sample_count
+              ? '开启个性化偏好后，系统将根据你选中的照片与同组其他照片的差异，调整新照片的排序。'
+              : '先完成一次选片，在结果页点选喜欢的照片并确认。首次使用时，分数接近的候选由通用模型比较。'}</div>
+            {preferences?.storage_path && <div style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
+              模型与记录保存在程序目录下的 <code>{preferences.storage_path}</code>，重启后仍然有效。
+            </div>}
+          </div>
+        )}
       />
 
       <Row gutter={16} style={{ marginBottom: 16 }}>
@@ -119,10 +146,17 @@ export default function Preferences() {
 
       <Card
         title="反馈记录"
-        extra={<span className="muted" style={{ fontSize: 12 }}>GET /api/preferences</span>}
+        extra={!USE_MOCK && <Popconfirm
+          title={`重置「${currentProfile.name}」的个人偏好？`}
+          description="此操作会清除当前档案的选择记录和模型权重，无法撤销。其他档案不受影响。"
+          okText="确认重置" cancelText="取消" okButtonProps={{ danger: true }}
+          onConfirm={reset}>
+          <Button danger size="small" disabled={loading || !stats.sample_count}>重置当前偏好</Button>
+        </Popconfirm>}
       >
         <Table
           rowKey="id"
+          scroll={{ x: 890 }}
           loading={loading}
           dataSource={stats.records}
           columns={columns}

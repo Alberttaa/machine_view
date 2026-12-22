@@ -85,7 +85,7 @@ export default function Processing() {
           <Card title="处理阶段">
             <ProcessStepper
               status={status?.status}
-              preferenceTriggered={status?.preference_triggered ?? false}
+              preferenceReason={status?.preference_reason}
               enableCrop={params.enable_crop}
               usesFusion={usesFusion}
             />
@@ -103,7 +103,7 @@ export default function Processing() {
                 {params.enable_crop ? <Tag color="blue">已启用</Tag> : <Tag>未启用</Tag>}
               </Descriptions.Item>
               <Descriptions.Item label="个性化偏好">
-                {!usesFusion && params.enable_preference ? <Tag color="blue">已启用</Tag> : <Tag>未启用</Tag>}
+                {params.enable_preference ? <Tag color="blue">已启用</Tag> : <Tag>未启用</Tag>}
               </Descriptions.Item>
               <Descriptions.Item label="照片数量">
                 {status ? `${status.total_count} 张` : '—'}

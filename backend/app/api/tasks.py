@@ -3,7 +3,8 @@
 路由前缀 /tasks，main.py 统一加 /api。返回扁平 JSON，与前端 request.ts 对齐。
 """
 
-from fastapi import APIRouter, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile
+from .profiles import current_profile
 
 from ..core.exceptions import ApiError
 from ..schemas.task import RankingMethod
@@ -15,6 +16,7 @@ router = APIRouter(prefix="/tasks", tags=["tasks"])
 
 @router.post("")
 async def create_task(
+    profile_id: str = Depends(current_profile),
     images: list[UploadFile] = File(...),
     scene_type: str = Form("auto"),
     enable_crop: bool = Form(False),
@@ -31,6 +33,7 @@ async def create_task(
     task_id = task_service.create_task(
         image_count=len(images),
         params={
+            "profile_id": profile_id,
             "scene_type": scene_type,
             "enable_crop": enable_crop,
             "enable_preference": enable_preference,
@@ -54,9 +57,9 @@ async def create_task(
 
 
 @router.get("/{task_id}")
-def get_task_status(task_id: str):
+def get_task_status(task_id: str, profile_id: str = Depends(current_profile)):
     """查询任务状态；不存在返回 404。"""
-    task = task_service.get_task(task_id)
+    task = task_service.get_task(task_id, profile_id)
     if task is None:
         raise ApiError(404, f"任务不存在：{task_id}")
     return task

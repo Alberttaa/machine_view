@@ -37,6 +37,8 @@ __pycache__/
 !/data/candidates/.gitkeep
 /models/checkpoints/*
 !/models/checkpoints/.gitkeep
+/models/preferences/*
+!/models/preferences/.gitkeep
 /experiments/results/*
 !/experiments/results/.gitkeep
 /storage/*/*

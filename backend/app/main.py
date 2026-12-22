@@ -7,15 +7,14 @@
 services/selection_service.py 中调用，本文件不写算法。
 """
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .api import feedback, results, tasks
+from .api import feedback, profiles, results, tasks
 from .core.config import FRONTEND_DIST_DIR, STORAGE_DIR
-from .core.exceptions import ApiError, register_exception_handlers
-from .services import feedback_service
+from .core.exceptions import register_exception_handlers
 from .utils.file_utils import ensure_dirs
 
 ensure_dirs()
@@ -25,19 +24,29 @@ app = FastAPI(title="Smart Photo Selector", version="1.0")
 # 前端 dev server（5174）跨域访问；打包后同源也兼容
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=["http://localhost:5174", "http://127.0.0.1:5174"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# /static/uploads/task_xxx/... 直接映射到 storage/
-app.mount("/static", StaticFiles(directory=STORAGE_DIR), name="static")
+@app.middleware("http")
+async def same_origin(request: Request, call_next):
+    # Cross-site HTML forms must not be able to change a local profile.
+    origin = request.headers.get("origin")
+    if origin and origin not in {str(request.base_url).rstrip("/"), "http://localhost:5174", "http://127.0.0.1:5174"}:
+        return JSONResponse({"message": "请求来源不受支持"}, status_code=403)
+    return await call_next(request)
+
+
+# Only serve image folders. The database and any legacy feedback stay private.
+for folder in ("uploads", "candidates", "thumbnails"):
+    app.mount(f"/static/{folder}", StaticFiles(directory=STORAGE_DIR / folder), name=folder)
 
 # 五个核心接口 + 两个 P1 接口，统一挂到 /api
 app.include_router(tasks.router, prefix="/api")
 app.include_router(results.router, prefix="/api")
 app.include_router(feedback.router, prefix="/api")
+app.include_router(profiles.router, prefix="/api")
 register_exception_handlers(app)
 
 
@@ -46,20 +55,14 @@ def health():
     return {"status": "ok"}
 
 
-@app.get("/api/preferences")
-def get_preferences():
-    """我的偏好：反馈统计与记录。"""
-    return feedback_service.summarize()
-
-
 @app.get("/api/history")
-def get_history():
+def get_history(profile_id: str = Depends(profiles.current_profile)):
     """历史任务列表（P0 内存态）。"""
     from .services import task_service
 
     items = []
     for task_id in task_service.list_task_ids():
-        task = task_service.get_task(task_id)
+        task = task_service.get_task(task_id, profile_id)
         if task and task["status"] in ("completed", "all_poor", "failed"):
             items.append(
                 {

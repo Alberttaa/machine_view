@@ -30,7 +30,7 @@
 | `scene_type` | string | `auto` / `portrait` / `landscape` / `other` |
 | `enable_crop` | string bool | 是否生成裁剪候选，默认 `false`（关闭时排名准确率更高） |
 | `enable_preference` | string bool | 是否启用个性化偏好 |
-| `ranking_method` | string | `local_fusion`（默认）或 `aesthetic`。个性化偏好仅用于 `aesthetic` |
+| `ranking_method` | string | `local_fusion`（默认）或 `aesthetic`。启用偏好后，已有个人模型会调整全部合格候选。新档案在首两名分差小于 0.05 时触发通用比较 |
 | `display_mode` | string | `full` / `best_only` |
 
 响应：`{ "task_id": "task_001", "status": "pending", "message": "任务创建成功" }`
@@ -141,7 +141,21 @@
 
 - `feedback_type`：`accept`（接受推荐）/ `override`（更换推荐）/ `manual_select`（手动指定）
 - `reason` 取自结果页下拉选项，可选
-- 前端只提交，不本地修改偏好记忆库
+- 后端验证任务已完成并启用了偏好、候选合格且至少两个。每个任务保存最后一次确认的选择和特征差向量，同时更新个人模型权重。
+
+### 2.6 个人档案
+
+前端通过 `X-Profile-Id` 绑定当前标签页的任务及反馈。未传时使用 `default`。档案用于区分模型，无密码验证。只在受信任的本机使用。
+
+| 方法 | 接口 | 作用 |
+|---|---|---|
+| GET | `/api/profiles` | 列出档案，active 标记重启后默认选择的档案 |
+| POST | `/api/profiles` | 用 name 创建独立档案 |
+| POST | `/api/profiles/{id}/activate` | 记住下次打开时使用的档案 |
+| GET | `/api/preferences` | 当前档案的统计、记录与模型相对路径 |
+| DELETE | `/api/preferences` | 清除当前档案的选择和个人权重 |
+
+任务结果中 `preference_source` 取 personal、pairwise、rules 或 null。`personal_sample_count` 表示本次使用的个人样本组数，`saved_selection` 表示已确认的选择。个人模型启用时，候选同时返回初始分 `base_score`、偏好调整 `personal_adjustment` 和综合分 `total_score`。
 
 ## 3. 前端依赖但设计文档未明确的两处
 

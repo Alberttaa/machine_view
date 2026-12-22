@@ -13,7 +13,7 @@ FeedbackType = Literal["accept", "override", "manual_select"]
 
 
 class FeedbackRecord(BaseModel):
-    """一条反馈记录，落盘到 storage/outputs/feedback.json。"""
+    """本机档案中的一条已确认选择。"""
 
     feedback_id: str
     task_id: str

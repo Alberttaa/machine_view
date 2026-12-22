@@ -30,6 +30,8 @@ def _to_candidate(item: dict[str, Any]) -> dict[str, Any]:
         "aesthetic_scores": item.get("aesthetic_scores"),
         "fusion_scores": item.get("fusion_scores"),
         "total_score": item.get("total_score"),
+        "base_score": item.get("base_score"),
+        "personal_adjustment": item.get("personal_adjustment"),
         "rank": item.get("rank"),
         "in_preference": item.get("in_preference"),
     }
@@ -65,6 +67,9 @@ def build_result(task_id: str, raw: dict[str, Any]) -> dict[str, Any]:
         "confidence": selection.get("confidence"),
         "preference_skipped": not triggered,
         "preference_triggered": triggered,
+        "preference_reason": selection.get("preference_reason"),
+        "preference_source": selection.get("preference_source"),
+        "personal_sample_count": selection.get("personal_sample_count", 0),
         "processing_time": selection.get("processing_time"),
         "message": selection.get("message"),
     }

@@ -37,6 +37,8 @@ export interface CandidateInfo {
   aesthetic_scores?: Record<string, number>
   fusion_scores?: FusionScores | null
   total_score?: number
+  base_score?: number | null
+  personal_adjustment?: number | null
   rank?: number
 }
 
